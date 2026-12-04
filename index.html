@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#1f4e8c">
+<title>Mes sourates</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: tendre, calme, encourageant ; pour une maman de 65 ans.
+   IDEA: un cahier d'écriture (lawh) posé sur la table, lignes réglées.
+   PICTURE: la zone d'écriture elle-même, grande, avec ses lignes.
+   COLOUR and TYPE: papier ivoire, encre, bleu lapis, filet or ; Amiri Quran + Atkinson Hyperlegible.
+   LAYOUT: une seule colonne, gros boutons en bas, rien d'autre. */
+:root{--bg:#f7f1e3;--paper:#fffdf7;--ink:#1d1b16;--soft:#6b6253;--lapis:#1f4e8c;--lapis2:#163a6a;--gold:#b8862b;--ok:#2e7d4f;--mid:#b9770e;--bad:#b3392f;--line:#e4d9bf}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:20px/1.5 "Atkinson Hyperlegible",system-ui,sans-serif;overflow-x:clip;user-select:none;-webkit-user-select:none}
+.ar{font-family:"Amiri Quran","Amiri","Noto Naskh Arabic",serif;direction:rtl;line-height:2.1}
+header{display:flex;align-items:center;gap:12px;padding:14px max(4vw,16px);background:var(--lapis);color:#fff}
+header h1{margin:0;font-size:26px;flex:1;line-height:1.2}
+header button{background:transparent;color:#fff;border:2px solid rgba(255,255,255,.6);border-radius:14px;font:inherit;font-size:18px;padding:8px 16px;min-height:52px}
+main{max-width:1100px;margin:0 auto;padding:18px max(4vw,16px) 120px}
+.view{display:none}.view.on{display:block}
+h2{font-size:30px;margin:6px 0 14px;line-height:1.2}
+p.lead{color:var(--soft);margin:0 0 18px}
+.cards{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}
+.card{background:var(--paper);border:2px solid var(--line);border-radius:22px;padding:20px 22px;text-align:start;font:inherit;color:inherit;cursor:pointer;display:flex;flex-direction:column;gap:6px;box-shadow:0 2px 0 var(--line)}
+.card:active{transform:translateY(2px);box-shadow:none}
+.card .nm{font-size:44px;color:var(--lapis2);text-align:right}
+.card .fr{font-size:24px;font-weight:700}
+.card .meta{color:var(--soft);font-size:18px}
+.stars{color:var(--gold);font-size:24px;letter-spacing:2px}
+.big{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:68px;padding:0 26px;border-radius:20px;border:0;font:inherit;font-size:22px;font-weight:700;cursor:pointer}
+.primary{background:var(--lapis);color:#fff}
+.primary:active{background:var(--lapis2)}
+.ghost{background:var(--paper);color:var(--ink);border:2px solid var(--line)}
+.goldb{background:var(--gold);color:#fff}
+button:focus-visible{outline:4px solid var(--gold);outline-offset:3px}
+button:disabled{opacity:.45}
+.modes{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));margin-top:10px}
+.mode{background:var(--paper);border:2px solid var(--line);border-radius:22px;padding:22px;font:inherit;color:inherit;text-align:start;cursor:pointer}
+.mode b{display:block;font-size:24px;margin-bottom:4px;color:var(--lapis2)}
+.mode span{color:var(--soft);font-size:18px}
+.basm{text-align:center;font-size:30px;color:var(--soft);margin:0 0 6px}
+.top{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:8px}
+.top .where{flex:1;font-size:20px;color:var(--soft)}
+.verse{background:var(--paper);border:2px solid var(--line);border-radius:20px;padding:6px 20px;font-size:clamp(34px,5.4vw,50px);text-align:center;min-height:96px;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:0 .35em}
+.verse.hid{color:var(--soft);font-family:inherit;font-size:20px;direction:ltr;line-height:1.4}
+.verse .w{padding:0 .08em;border-radius:10px}
+.verse .w.ok{color:var(--ok)}
+.verse .w.mid{color:var(--mid);background:#fbefd7}
+.verse .w.bad{color:var(--bad);background:#f8e1dc;text-decoration:underline wavy var(--bad) 2px;text-underline-offset:10px}
+.verse .w.miss{color:var(--bad);opacity:.6;border:2px dashed var(--bad)}
+.verse .w.hint{color:var(--soft)}
+.verse .num{color:var(--gold);font-size:.6em}
+.pad{position:relative;margin-top:14px;background:var(--paper);border:3px solid var(--gold);border-radius:22px;overflow:hidden;touch-action:none}
+.pad canvas{display:block;width:100%;touch-action:none}
+.pad .ghosttxt{position:absolute;inset:0;pointer-events:none;color:rgba(31,78,140,.14);display:flex;flex-direction:column;justify-content:space-around;text-align:center;padding:0 16px;font-size:clamp(40px,6.4vw,64px)}
+.pad .tip{position:absolute;left:16px;bottom:8px;font-size:16px;color:var(--soft);pointer-events:none}
+.tools{display:flex;gap:12px;flex-wrap:wrap;margin-top:14px}
+.tools .big{flex:1 1 auto}
+#check{flex:2 1 260px}
+.msg{margin-top:16px;padding:16px 20px;border-radius:20px;font-size:22px;display:none}
+.msg.on{display:block}
+.msg.good{background:#e3f1e8;color:#1d5236}
+.msg.try{background:#fbefd7;color:#6b4708}
+.msg.info{background:#e6edf7;color:#163a6a}
+.msg small{display:block;font-size:16px;color:var(--soft);margin-top:6px}
+.msg .ar{font-size:24px;line-height:1.8}
+.next{display:flex;gap:12px;flex-wrap:wrap;margin-top:12px}
+.next .big{flex:1 1 220px}
+.wait{display:inline-block;width:22px;height:22px;border:3px solid rgba(255,255,255,.5);border-top-color:#fff;border-radius:50%;animation:sp 1s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.wait{animation:none}}
+.set label{display:block;margin:18px 0 6px;font-weight:700}
+.set input,.set select{width:100%;font:inherit;font-size:18px;padding:12px;border:2px solid var(--line);border-radius:14px;background:var(--paper);color:var(--ink);user-select:text;-webkit-user-select:text}
+.set .row{display:flex;align-items:center;gap:12px;margin-top:18px}
+.set .row input{width:28px;height:28px}
+.set p{color:var(--soft);font-size:17px;margin:6px 0}
+.ver{color:var(--soft);font-size:15px;text-align:center;margin-top:30px}
+.party{text-align:center;padding:20px}
+.party .ar{font-size:44px;color:var(--gold)}
+@media(max-width:600px){header h1{font-size:22px}.big{font-size:20px;min-height:62px}}
+</style>
+</head>
+<body>
+<header>
+  <h1 id="title">Mes sourates</h1>
+  <button id="home" hidden>Accueil</button>
+</header>
+<main>
+  <!-- ACCUEIL -->
+  <section class="view on" id="v-home">
+    <h2>Assalamou alaykoum</h2>
+    <p class="lead">Choisissez une sourate. Écrivez avec le stylet, l'appli vous dit ce qui est juste. Vous pouvez recommencer autant de fois que vous voulez.</p>
+    <div class="cards" id="cards"></div>
+    <p class="ver">Version <span id="ver"></span> · <button class="ghost" id="opset" style="font:inherit;font-size:15px;border-radius:10px;padding:6px 12px">Réglages</button></p>
+  </section>
+
+  <!-- CHOIX DU MODE -->
+  <section class="view" id="v-mode">
+    <h2 id="mtitle"></h2>
+    <p class="lead">Comment voulez-vous travailler ?</p>
+    <div class="modes">
+      <button class="mode" data-mode="copy"><b>1. Recopier</b><span>Le verset est affiché en léger dans le cahier. Vous écrivez par-dessus.</span></button>
+      <button class="mode" data-mode="mem"><b>2. De mémoire, verset par verset</b><span>Le verset est caché. Vous l'écrivez de tête. Un indice est possible.</span></button>
+      <button class="mode" data-mode="all"><b>3. Toute la sourate</b><span>Vous écrivez toute la sourate d'un coup, un verset par ligne.</span></button>
+    </div>
+  </section>
+
+  <!-- EXERCICE -->
+  <section class="view" id="v-ex">
+    <p class="basm ar" id="basm">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</p>
+    <div class="top">
+      <span class="where" id="where"></span>
+      <button class="big ghost" id="listen">🔊 Écouter</button>
+      <button class="big ghost" id="hint">Indice</button>
+    </div>
+    <div class="verse ar" id="verse"></div>
+    <div class="pad" id="pad"><canvas id="cv"></canvas><div class="ghosttxt ar" id="ghost"></div><span class="tip" id="tip">Écrivez ici avec le stylet</span></div>
+    <div class="tools">
+      <button class="big ghost" id="undo">↶ Annuler</button>
+      <button class="big ghost" id="clear">Tout effacer</button>
+      <button class="big primary" id="check">Vérifier</button>
+    </div>
+    <div class="msg" id="msg"></div>
+    <div class="next" id="nextbar"></div>
+  </section>
+
+  <!-- RÉGLAGES -->
+  <section class="view set" id="v-set">
+    <h2>Réglages</h2>
+    <p>Ces réglages sont plutôt pour la personne qui installe l'appli.</p>
+    <label for="eng">Lecture de l'écriture</label>
+    <select id="eng">
+      <option value="google">Reconnaissance Google (sans clé, conseillé)</option>
+      <option value="gemini">Gemini (clé API nécessaire)</option>
+    </select>
+    <label for="key">Clé API Gemini (facultative)</label>
+    <input id="key" type="password" autocomplete="off" placeholder="AIza…">
+    <p>Sert de secours si la reconnaissance Google ne répond pas. Clé gratuite sur aistudio.google.com. Elle reste sur cette tablette.</p>
+    <label for="model">Modèle Gemini</label>
+    <input id="model" type="text" autocomplete="off">
+    <div class="row"><input type="checkbox" id="finger"><span>Autoriser l'écriture au doigt (sinon seul le stylet écrit, la main peut se poser sur l'écran)</span></div>
+    <div class="tools">
+      <button class="big primary" id="saveset">Enregistrer</button>
+      <button class="big ghost" id="reset">Remettre les étoiles à zéro</button>
+    </div>
+    <div class="msg" id="setmsg"></div>
+  </section>
+</main>
+
+<script>
+{
+const VERSION='1.0.0';
+const SURAHS=[
+ {n:112,ar:'سُورَةُ الإِخْلَاص',fr:'Al-Ikhlâs',sub:'La sincérité',v:['قُلْ هُوَ اللَّهُ أَحَدٌ','اللَّهُ الصَّمَدُ','لَمْ يَلِدْ وَلَمْ يُولَدْ','وَلَمْ يَكُن لَّهُ كُفُوًا أَحَدٌ']},
+ {n:113,ar:'سُورَةُ الفَلَق',fr:'Al-Falaq',sub:"L'aube naissante",v:['قُلْ أَعُوذُ بِرَبِّ الْفَلَقِ','مِن شَرِّ مَا خَلَقَ','وَمِن شَرِّ غَاسِقٍ إِذَا وَقَبَ','وَمِن شَرِّ النَّفَّاثَاتِ فِي الْعُقَدِ','وَمِن شَرِّ حَاسِدٍ إِذَا حَسَدَ']},
+ {n:114,ar:'سُورَةُ النَّاس',fr:'An-Nâs',sub:'Les hommes',v:['قُلْ أَعُوذُ بِرَبِّ النَّاسِ','مَلِكِ النَّاسِ','إِلَٰهِ النَّاسِ','مِن شَرِّ الْوَسْوَاسِ الْخَنَّاسِ','الَّذِي يُوَسْوِسُ فِي صُدُورِ النَّاسِ','مِنَ الْجِنَّةِ وَالنَّاسِ']}
+];
+const BRAVO=['Bravo, c\'est parfait ! 🌟','Magnifique, tout est juste !','Machallah, très bien écrit !','Excellent, continuez comme ça !','Parfait, qu\'Allah vous facilite !'];
+const COURAGE=['Presque ! Regardez les mots en couleur et réessayez.','Très bon effort. Encore un petit essai ?','Vous avancez bien. On recommence ce verset ?','Pas de souci, on apprend en recommençant.'];
+const $=id=>document.getElementById(id);
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+/* ---------- mémoire locale ---------- */
+const LS={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+let prog=LS.get('sour-prog',{});
+let cfg=Object.assign({eng:'google',key:'',model:'gemini-flash-latest',finger:false},LS.get('sour-cfg',{}));
+function mark(s,vi,how){const p=prog[s]=prog[s]||{};const k=vi;p[k]=p[k]||{copy:0,mem:0};p[k][how]++;LS.set('sour-prog',prog)}
+function mastered(s){return SURAHS.find(x=>x.n===s).v.filter((_,i)=>prog[s]&&prog[s][i]&&prog[s][i].mem>0).length}
+
+/* ---------- comparaison du texte ---------- */
+function norm(s){return s.replace(/[ً-ٰٟۖ-ۭـ]/g,'').replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/ؤ/g,'و').replace(/ئ/g,'ي').replace(/[^ء-ي ]/g,' ').replace(/\s+/g,' ').trim()}
+// alignement lettre à lettre (insensible aux espaces) : renvoie l'état de chaque mot attendu
+function compare(expected,got){
+  const ew=norm(expected.join(' ')).split(' ').filter(Boolean),E=ew.join(''),G=norm(got).replace(/ /g,'');
+  const n=E.length,m=G.length,D=[];
+  for(let i=0;i<=n;i++){D[i]=new Int16Array(m+1);D[i][0]=i}
+  for(let j=0;j<=m;j++)D[0][j]=j;
+  for(let i=1;i<=n;i++)for(let j=1;j<=m;j++)D[i][j]=Math.min(D[i-1][j]+1,D[i][j-1]+1,D[i-1][j-1]+(E[i-1]===G[j-1]?0:1));
+  const ok=new Uint8Array(n);let i=n,j=m,extra=0;
+  while(i>0||j>0){
+    if(i>0&&j>0&&D[i][j]===D[i-1][j-1]+(E[i-1]===G[j-1]?0:1)){if(E[i-1]===G[j-1])ok[i-1]=1;i--;j--}
+    else if(i>0&&D[i][j]===D[i-1][j]+1)i--;
+    else{extra++;j--}
+  }
+  let p=0;const words=ew.map(w=>{let c=0;for(let k=0;k<w.length;k++)c+=ok[p+k];p+=w.length;const r=c/w.length;return c===w.length?'ok':c===0?'miss':(r>=.7||w.length-c===1)?'mid':'bad'});
+  const good=ok.reduce((a,b)=>a+b,0);
+  return {words,score:good-extra*.6,perfect:words.every(w=>w==='ok')&&extra<=1,dist:D[n][m]};
+}
+
+/* ---------- zone d'écriture ---------- */
+const cv=$('cv'),ctx=cv.getContext('2d');
+let strokes=[],cur=null,lines=2,dpr=1,penSeen=false;
+function sizePad(){
+  const w=$('pad').clientWidth,lh=Math.max(110,Math.min(170,innerHeight*.17));
+  const h=Math.round(lh*lines);dpr=Math.min(2,devicePixelRatio||1);
+  cv.style.height=h+'px';cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr);
+  $('ghost').style.height=h+'px';redraw();
+}
+function redraw(){
+  ctx.setTransform(dpr,0,0,dpr,0,0);const W=cv.width/dpr,H=cv.height/dpr,lh=H/lines;
+  ctx.clearRect(0,0,W,H);
+  ctx.strokeStyle='#e4d9bf';ctx.lineWidth=1.5;
+  for(let k=1;k<=lines;k++){const y=Math.round(lh*k-lh*.28)+.5;ctx.beginPath();ctx.moveTo(18,y);ctx.lineTo(W-18,y);ctx.stroke()}
+  ctx.strokeStyle='#c9b993';ctx.setLineDash([6,8]);for(let k=1;k<lines;k++){const y=Math.round(lh*k)+.5;ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke()}ctx.setLineDash([]);
+  ctx.strokeStyle='#1d1b16';ctx.lineCap='round';ctx.lineJoin='round';
+  for(const s of strokes)drawStroke(s);
+}
+function drawStroke(s){
+  const p=s.p;if(!p.length)return;
+  if(p.length===1){ctx.beginPath();ctx.arc(p[0][0],p[0][1],2.4,0,7);ctx.fillStyle='#1d1b16';ctx.fill();return}
+  for(let k=1;k<p.length;k++){ctx.lineWidth=2.2+3*(p[k][3]||.5);ctx.beginPath();ctx.moveTo(p[k-1][0],p[k-1][1]);ctx.lineTo(p[k][0],p[k][1]);ctx.stroke()}
+}
+function pos(e){const r=cv.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top,Math.round(e.timeStamp),e.pressure||.5]}
+function accept(e){if(e.pointerType==='pen'){penSeen=true;return true}if(e.pointerType==='mouse')return true;return cfg.finger||!penSeen}
+cv.addEventListener('pointerdown',e=>{if(!accept(e))return;e.preventDefault();cv.setPointerCapture(e.pointerId);cur={id:e.pointerId,p:[pos(e)]};strokes.push(cur);$('tip').style.display='none';redraw()});
+cv.addEventListener('pointermove',e=>{if(!cur||e.pointerId!==cur.id)return;e.preventDefault();const evs=e.getCoalescedEvents?e.getCoalescedEvents():[e];for(const ev of evs){const q=pos(ev),l=cur.p[cur.p.length-1];if(Math.abs(q[0]-l[0])+Math.abs(q[1]-l[1])<1.2)continue;cur.p.push(q);ctx.lineWidth=2.2+3*(q[3]||.5);ctx.beginPath();ctx.moveTo(l[0],l[1]);ctx.lineTo(q[0],q[1]);ctx.stroke()}});
+const endS=e=>{if(cur&&e.pointerId===cur.id){if(cur.p.length===1)redraw();cur=null}};
+cv.addEventListener('pointerup',endS);cv.addEventListener('pointercancel',endS);
+cv.addEventListener('contextmenu',e=>e.preventDefault());
+
+/* ---------- reconnaissance ---------- */
+function strokesByLine(){
+  const H=cv.height/dpr,lh=H/lines,out=Array.from({length:lines},()=>[]);
+  for(const s of strokes){if(!s.p.length)continue;const cy=s.p.reduce((a,q)=>a+q[1],0)/s.p.length;out[Math.max(0,Math.min(lines-1,Math.floor(cy/lh)))].push(s)}
+  return out.map((ss,k)=>({k,ss,lh}));
+}
+async function googleLine(ss,lh){
+  const W=cv.width/dpr,t0=ss[0].p[0][2],top=Math.min(...ss.map(s=>Math.min(...s.p.map(q=>q[1]))))-10;
+  const ink=ss.map(s=>[s.p.map(q=>Math.round(q[0])),s.p.map(q=>Math.round(q[1]-top)),s.p.map(q=>q[2]-t0)]);
+  const ctl=new AbortController(),to=setTimeout(()=>ctl.abort(),12000);
+  try{
+    const r=await fetch('https://inputtools.google.com/request?ime=handwriting&app=mobilesearch&cs=1&oe=UTF-8',{method:'POST',signal:ctl.signal,headers:{'Content-Type':'application/json'},body:JSON.stringify({options:'enable_pre_space',requests:[{writing_guide:{writing_area_width:Math.round(W),writing_area_height:Math.round(lh+20)},ink,language:'ar'}]})});
+    const j=await r.json();if(j[0]!=='SUCCESS')throw new Error('refus');
+    return (j[1][0][1]||[]).slice(0,8);
+  }finally{clearTimeout(to)}
+}
+async function recogGoogle(){
+  const L=strokesByLine().filter(x=>x.ss.length);
+  return Promise.all(L.map(x=>googleLine(x.ss,x.lh)));
+}
+async function recogGemini(){
+  if(!cfg.key)throw new Error('pas de clé');
+  const c=document.createElement('canvas');c.width=cv.width;c.height=cv.height;const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(cv,0,0);
+  const b64=c.toDataURL('image/jpeg',.8).split(',')[1];
+  const prompt='Cette image contient de l\'écriture arabe manuscrite sur '+lines+' ligne(s), de haut en bas. Transcris EXACTEMENT les lettres écrites, ligne par ligne, même s\'il y a des fautes : ne corrige rien, ne complète rien, n\'ajoute aucun mot qui n\'est pas écrit, ignore les lignes de guidage. Réponds uniquement avec le texte arabe, une ligne par ligne écrite, sans autre commentaire. Si rien n\'est lisible, réponds -.';
+  const ctl=new AbortController(),to=setTimeout(()=>ctl.abort(),30000);
+  try{
+    const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(cfg.model||'gemini-flash-latest')+':generateContent',{method:'POST',signal:ctl.signal,headers:{'Content-Type':'application/json','x-goog-api-key':cfg.key},body:JSON.stringify({contents:[{parts:[{text:prompt},{inline_data:{mime_type:'image/jpeg',data:b64}}]}],generationConfig:{temperature:0}})});
+    const j=await r.json();if(!r.ok)throw new Error((j.error&&j.error.message)||'erreur');
+    const t=(j.candidates[0].content.parts||[]).map(p=>p.text||'').join(' ');
+    return [[t.replace(/^-$/,'')]];
+  }finally{clearTimeout(to)}
+}
+// choisit la meilleure combinaison de propositions, ligne par ligne
+function best(cands,expected){
+  if(!cands.length)return null;
+  const sel=cands.map(()=>0),txt=()=>cands.map((c,i)=>c[sel[i]]||'').join(' ');
+  let cur=compare(expected,txt());
+  for(let pass=0;pass<2;pass++)for(let i=0;i<cands.length;i++)for(let k=0;k<cands[i].length;k++){const o=sel[i];sel[i]=k;const r=compare(expected,txt());if(r.score>cur.score||(r.score===cur.score&&r.dist<cur.dist))cur=r;else sel[i]=o}
+  cur=compare(expected,txt());cur.read=txt();return cur;
+}
+
+/* ---------- déroulé ---------- */
+let S=null,mode='copy',vi=0,hintN=0,tries=0;
+function show(v){for(const s of document.querySelectorAll('.view'))s.classList.toggle('on',s.id===v);$('home').hidden=v==='v-home';scrollTo(0,0)}
+function renderHome(){
+  $('title').textContent='Mes sourates';
+  $('cards').innerHTML=SURAHS.map(s=>{const m=mastered(s.n);return `<button class="card" data-s="${s.n}"><span class="nm ar">${s.ar}</span><span class="fr">${s.fr}</span><span class="meta">${s.sub} · ${s.v.length} versets</span><span class="stars" aria-label="${m} versets sur ${s.v.length} réussis de mémoire">${'★'.repeat(m)}${'☆'.repeat(s.v.length-m)}</span></button>`}).join('');
+  show('v-home');
+}
+$('cards').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(!b)return;S=SURAHS.find(x=>x.n==b.dataset.s);$('mtitle').textContent=S.fr+' · '+S.sub;$('title').textContent=S.fr;show('v-mode')});
+document.querySelectorAll('.mode').forEach(b=>b.addEventListener('click',()=>{mode=b.dataset.mode;vi=0;startEx()}));
+function expectedNow(){return mode==='all'?S.v:[S.v[vi]]}
+function startEx(){
+  lines=mode==='all'?S.v.length:2;hintN=0;tries=0;strokes=[];
+  $('where').textContent=mode==='all'?'Toute la sourate · un verset par ligne':'Verset '+(vi+1)+' sur '+S.v.length;
+  $('hint').hidden=mode==='copy';$('listen').hidden=false;
+  $('msg').className='msg';$('nextbar').innerHTML='';$('check').disabled=false;$('tip').style.display='';
+  $('ghost').innerHTML=mode==='copy'?`<div>${esc(S.v[vi])}</div><div></div>`:'';
+  renderVerse(null);show('v-ex');requestAnimationFrame(sizePad);
+}
+function wordsOf(i){return S.v[i].split(' ')}
+function renderVerse(res){
+  const el=$('verse');
+  if(mode==='copy'||res){
+    el.classList.remove('hid');
+    const list=mode==='all'?S.v.map((_,i)=>i):[vi];let w=0;
+    el.innerHTML=list.map(i=>wordsOf(i).map(x=>{const st=res?res.words[w++]:'';return `<span class="w ${st}">${esc(x)}</span>`}).join(' ')+(mode==='all'?` <span class="num">﴿${i+1}﴾</span>`:'')).join(' ');
+  }else if(hintN>0){
+    el.classList.remove('hid');const ws=wordsOf(vi);
+    el.innerHTML=ws.map((x,k)=>k<hintN?`<span class="w hint">${esc(x)}</span>`:'<span class="w hint">…</span>').join(' ');
+  }else{el.classList.add('hid');el.textContent=mode==='all'?'Écrivez toute la sourate de mémoire, un verset par ligne.':'Verset caché · écrivez-le de mémoire. Besoin d\'aide ? Touchez « Indice ».'}
+}
+$('hint').addEventListener('click',()=>{
+  if(mode==='all'){mode='all';const el=$('verse');el.classList.remove('hid');el.innerHTML=S.v.map((x,i)=>`<span class="w hint">${esc(x.split(' ')[0])} …</span> <span class="num">﴿${i+1}﴾</span>`).join(' ');return}
+  hintN=Math.min(wordsOf(vi).length,hintN+1);renderVerse(null);
+});
+$('undo').addEventListener('click',()=>{strokes.pop();redraw()});
+$('clear').addEventListener('click',()=>{strokes=[];redraw();$('msg').className='msg';renderVerse(null)});
+let audio=null;
+$('listen').addEventListener('click',()=>{
+  const list=mode==='all'?S.v.map((_,i)=>i):[vi];let k=0;
+  if(audio){audio.pause();audio=null;return}
+  const play=()=>{if(k>=list.length){audio=null;return}const id=String(S.n).padStart(3,'0')+String(list[k]+1).padStart(3,'0');audio=new Audio('https://everyayah.com/data/Alafasy_128kbps/'+id+'.mp3');audio.onended=()=>{k++;play()};audio.play().catch(()=>{audio=null;say('info','Le son demande une connexion internet.')})};
+  play();
+});
+function say(kind,html){const m=$('msg');m.className='msg on '+kind;m.innerHTML=html}
+$('check').addEventListener('click',async()=>{
+  if(!strokes.length){say('info','Écrivez d\'abord le verset dans le cahier avec le stylet ✍️');return}
+  const b=$('check');b.disabled=true;b.innerHTML='<span class="wait"></span> Je lis…';
+  const exp=expectedNow();let res=null,err='';
+  const order=cfg.eng==='gemini'?[recogGemini,recogGoogle]:[recogGoogle,recogGemini];
+  for(const f of order){try{res=best(await f(),exp);if(res)break}catch(e){err=e.message}}
+  b.disabled=false;b.textContent='Vérifier';tries++;
+  if(!res){selfCheck();return}
+  renderVerse(res);
+  const nb={ok:0,mid:0,bad:0,miss:0};res.words.forEach(w=>nb[w]++);
+  const read=`<small>L'appli a lu : <span class="ar">${esc(res.read)||'—'}</span></small>`;
+  if(res.perfect){
+    mark(S.n,mode==='all'?'all':vi,mode==='copy'?'copy':'mem');
+    if(mode==='all')S.v.forEach((_,i)=>mark(S.n,i,'mem'));
+    say('good',pick(BRAVO)+read);nextButtons(true);
+  }else{
+    const parts=[];if(nb.mid)parts.push(nb.mid+' mot'+(nb.mid>1?'s':'')+' presque juste'+(nb.mid>1?'s':'')+' (orange)');if(nb.bad)parts.push(nb.bad+' mot'+(nb.bad>1?'s':'')+' à revoir (rouge)');if(nb.miss)parts.push(nb.miss+' mot'+(nb.miss>1?'s':'')+' oublié'+(nb.miss>1?'s':'')+' (pointillés)');
+    say('try',pick(COURAGE)+(nb.ok?`<br>${nb.ok} mot${nb.ok>1?'s':''} déjà juste${nb.ok>1?'s':''} en vert 👍`:'')+(parts.length?'<br>'+parts.join(' · '):'')+read);
+    nextButtons(false);
+  }
+});
+function selfCheck(){
+  // hors ligne : on montre le verset pour que la personne compare elle-même
+  const m=mode;mode='copy';renderVerse(null);mode=m;
+  say('info','Je n\'arrive pas à lire l\'écriture en ce moment (pas d\'internet ?). Comparez vous-même avec le verset affiché :');
+  const nb=$('nextbar');nb.innerHTML='<button class="big goldb" id="selfok">C\'est juste ✓</button><button class="big ghost" id="again">Je recommence</button>';
+  $('selfok').onclick=()=>{mark(S.n,mode==='all'?'all':vi,mode==='copy'?'copy':'mem');say('good',pick(BRAVO));nextButtons(true)};
+  $('again').onclick=again;
+}
+function again(){strokes=[];hintN=0;redraw();$('msg').className='msg';$('nextbar').innerHTML='';$('tip').style.display='';renderVerse(null)}
+function nextButtons(ok){
+  const nb=$('nextbar'),last=mode==='all'||vi>=S.v.length-1;
+  nb.innerHTML=`<button class="big ${ok?'ghost':'primary'}" id="again">${ok?'Encore une fois':'Recommencer ce verset'}</button>`+(ok?(last?`<button class="big goldb" id="fin">Terminer 🎉</button>`:`<button class="big primary" id="nxt">Verset suivant →</button>`):(last?'':`<button class="big ghost" id="nxt">Passer au verset suivant</button>`));
+  $('again').onclick=again;
+  if($('nxt'))$('nxt').onclick=()=>{vi++;startEx()};
+  if($('fin'))$('fin').onclick=finish;
+}
+function finish(){
+  $('verse').classList.remove('hid');
+  $('verse').innerHTML='<div class="party"><div class="ar">مَا شَاءَ اللَّه</div><div style="font-family:inherit;direction:ltr;font-size:22px">Sourate '+esc(S.fr)+' terminée. Bravo !</div></div>';
+  $('msg').className='msg';
+  $('nextbar').innerHTML='<button class="big primary" id="h2">Retour aux sourates</button><button class="big ghost" id="r2">Refaire la sourate</button>';
+  $('h2').onclick=renderHome;$('r2').onclick=()=>{vi=0;startEx()};
+}
+
+/* ---------- réglages ---------- */
+$('opset').addEventListener('click',()=>{$('eng').value=cfg.eng;$('key').value=cfg.key;$('model').value=cfg.model;$('finger').checked=cfg.finger;$('setmsg').className='msg';$('title').textContent='Réglages';show('v-set')});
+$('saveset').addEventListener('click',()=>{cfg={eng:$('eng').value,key:$('key').value.trim(),model:$('model').value.trim()||'gemini-flash-latest',finger:$('finger').checked};LS.set('sour-cfg',cfg);$('setmsg').className='msg on good';$('setmsg').textContent='Enregistré.'});
+let resetArm=false;
+$('reset').addEventListener('click',e=>{if(!resetArm){resetArm=true;e.target.textContent='Toucher encore pour confirmer';return}prog={};LS.set('sour-prog',prog);resetArm=false;e.target.textContent='Remettre les étoiles à zéro';$('setmsg').className='msg on info';$('setmsg').textContent='Étoiles remises à zéro.'});
+$('home').addEventListener('click',()=>{if(audio){audio.pause();audio=null}renderHome()});
+addEventListener('resize',()=>{if($('v-ex').classList.contains('on'))sizePad()});
+$('ver').textContent=VERSION;
+renderHome();
+window.__t={compare,norm};
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>
