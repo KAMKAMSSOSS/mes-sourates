@@ -18,6 +18,7 @@
    LAYOUT: une seule colonne, gros boutons en bas, rien d'autre. */
 :root{--bg:#f7f1e3;--paper:#fffdf7;--ink:#1d1b16;--soft:#6b6253;--lapis:#1f4e8c;--lapis2:#163a6a;--gold:#b8862b;--ok:#2e7d4f;--mid:#b9770e;--bad:#b3392f;--line:#e4d9bf}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
 html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:20px/1.5 "Atkinson Hyperlegible",system-ui,sans-serif;overflow-x:clip;user-select:none;-webkit-user-select:none}
 .ar{font-family:"Amiri Quran","Amiri","Noto Naskh Arabic",serif;direction:rtl;line-height:2.1}
@@ -164,7 +165,7 @@ button:disabled{opacity:.45}
 
 <script>
 {
-const VERSION='1.1.0';
+const VERSION='1.1.1';
 const SURAHS=[
  {n:112,ar:'سُورَةُ الإِخْلَاص',fr:'Al-Ikhlâs',sub:'La sincérité',v:['قُلْ هُوَ اللَّهُ أَحَدٌ','اللَّهُ الصَّمَدُ','لَمْ يَلِدْ وَلَمْ يُولَدْ','وَلَمْ يَكُن لَّهُ كُفُوًا أَحَدٌ']},
  {n:113,ar:'سُورَةُ الفَلَق',fr:'Al-Falaq',sub:"L'aube naissante",v:['قُلْ أَعُوذُ بِرَبِّ الْفَلَقِ','مِن شَرِّ مَا خَلَقَ','وَمِن شَرِّ غَاسِقٍ إِذَا وَقَبَ','وَمِن شَرِّ النَّفَّاثَاتِ فِي الْعُقَدِ','وَمِن شَرِّ حَاسِدٍ إِذَا حَسَدَ']},
