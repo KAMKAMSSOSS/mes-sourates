@@ -88,6 +88,13 @@ button:disabled{opacity:.45}
 .set .row{display:flex;align-items:center;gap:12px;margin-top:18px}
 .set .row input{width:28px;height:28px}
 .set p{color:var(--soft);font-size:17px;margin:6px 0}
+.pt-step{font-weight:700;color:var(--ink)!important;font-size:19px!important}
+.pt-zone{height:220px;border:3px dashed var(--gold);border-radius:18px;background:var(--paper);touch-action:none;margin-top:10px;overflow:hidden}
+.pt-zone canvas{display:block;width:100%;height:100%;touch-action:none}
+.pt-live{font-family:ui-monospace,monospace;font-size:15px;background:#efe9dc;border-radius:12px;padding:10px 12px;white-space:pre-wrap;min-height:3.2em;margin-top:10px;direction:ltr}
+#ptRes{margin-top:12px;font-size:18px}#ptRes ol{padding-left:1.3em}
+.pt-ok{color:var(--ok);font-weight:700}.pt-ko{color:var(--bad);font-weight:700}
+#ptRep{width:100%;min-height:150px;font:13px ui-monospace,monospace;user-select:text;-webkit-user-select:text;margin-top:8px}
 .ver{color:var(--soft);font-size:15px;text-align:center;margin-top:30px}
 .party{text-align:center;padding:20px}
 .party .ar{font-size:44px;color:var(--gold)}
@@ -162,6 +169,18 @@ button:disabled{opacity:.45}
     <label for="model">Modèle Gemini</label>
     <input id="model" type="text" autocomplete="off">
     <div class="row"><input type="checkbox" id="finger"><span>Autoriser l'écriture au doigt (sinon seul le stylet écrit, la main peut se poser sur l'écran)</span></div>
+    <h3 style="margin:30px 0 6px;font-size:22px">Bouton du S Pen (gomme)</h3>
+    <p id="penstate"></p>
+    <p>Si la gomme ne marche pas en appuyant sur le bouton du stylet, faites ce test : il regarde ce que la tablette envoie et règle la gomme tout seul.</p>
+    <div class="tools"><button class="big ghost" id="pentest">Régler le bouton du S Pen</button></div>
+    <div id="ptbox" hidden>
+      <p class="pt-step" id="ptStep"></p>
+      <div class="pt-zone" id="ptZone"><canvas></canvas></div>
+      <div class="pt-live" id="ptLive">En attente du stylet…</div>
+      <div class="tools" id="ptBtns"></div>
+      <div id="ptRes"></div>
+      <details style="margin-top:10px"><summary>Rapport technique (à envoyer si ça ne marche pas)</summary><textarea id="ptRep" readonly></textarea><button class="big ghost" id="ptCopy" style="margin-top:8px">Copier le rapport</button></details>
+    </div>
     <div class="tools">
       <button class="big primary" id="saveset">Enregistrer</button>
       <button class="big ghost" id="reset">Remettre les étoiles à zéro</button>
@@ -172,7 +191,7 @@ button:disabled{opacity:.45}
 
 <script>
 {
-const VERSION='1.2.0';
+const VERSION='1.2.1';
 const SURAHS=[
  {n:112,ar:'سُورَةُ الإِخْلَاص',fr:'Al-Ikhlâs',sub:'La sincérité',v:['قُلْ هُوَ اللَّهُ أَحَدٌ','اللَّهُ الصَّمَدُ','لَمْ يَلِدْ وَلَمْ يُولَدْ','وَلَمْ يَكُن لَّهُ كُفُوًا أَحَدٌ']},
  {n:113,ar:'سُورَةُ الفَلَق',fr:'Al-Falaq',sub:"L'aube naissante",v:['قُلْ أَعُوذُ بِرَبِّ الْفَلَقِ','مِن شَرِّ مَا خَلَقَ','وَمِن شَرِّ غَاسِقٍ إِذَا وَقَبَ','وَمِن شَرِّ النَّفَّاثَاتِ فِي الْعُقَدِ','وَمِن شَرِّ حَاسِدٍ إِذَا حَسَدَ']},
@@ -240,20 +259,41 @@ function drawStroke(s){
 }
 function pos(e){const r=cv.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top,Math.round(e.timeStamp),e.pressure||.5]}
 function accept(e){if(e.pointerType==='pen'){penSeen=true;return true}if(e.pointerType==='mouse')return true;return cfg.finger||!penSeen}
-let eraseMode=false,erasing=null;
-// gomme : bouton Gomme, ou bouton latéral du S Pen appuyé, ou bout gomme d'un stylet
-const penErase=e=>e.pointerType==='pen'&&((e.buttons&2)||(e.buttons&32)||e.button===2||e.button===5);
+let eraseMode=false,erasing=null,sdrag=false,ctxErase=false;
+/* Gomme du S Pen (même approche que le carnet maths) :
+   1. bouton Gomme à l'écran ;
+   2. bout gomme d'un stylet (bit 32) ou bouton latéral vu comme « clic droit » (bit 2, button 2 ou 5) ;
+   3. S Pen Samsung (Galaxy Tab, Chrome) : bouton enfoncé + contact = AUCUN pointerdown, seulement des
+      pointermove avec buttons=1 et pression 0. Un vrai trait commence toujours par pointerdown : donc un
+      pointermove « posé » sans trait en cours = le bouton est enfoncé, on gomme ;
+   4. règle apprise sur cette tablette par le test « Régler le bouton du S Pen » (Réglages). */
+const penRule=()=>LS.get('sour-pen',{})||{};
+const penErase=e=>{const R=penRule();return ctxErase
+  ||(e.pointerType==='pen'&&((e.buttons&2)||(e.buttons&32)||e.button===2||e.button===5))
+  ||(!!R.mask&&(e.buttons&R.mask))||(!!R.ptype&&e.pointerType===R.ptype)};
+const showErase=on=>$('pad').classList.toggle('erasing',!!on);
 function eraseAt(x,y){const r=16,n=strokes.length;strokes=strokes.filter(s=>!s.p.some(q=>Math.abs(q[0]-x)<r&&Math.abs(q[1]-y)<r));if(strokes.length!==n)redraw()}
-$('eraser').addEventListener('click',()=>{eraseMode=!eraseMode;$('eraser').setAttribute('aria-pressed',eraseMode);$('eraser').textContent=eraseMode?'Gomme activée':'Gomme';$('pad').classList.toggle('erasing',eraseMode)});
-cv.addEventListener('pointerdown',e=>{if(!accept(e))return;e.preventDefault();cv.setPointerCapture(e.pointerId);
-  if(eraseMode||penErase(e)){erasing=e.pointerId;const q=pos(e);eraseAt(q[0],q[1]);return}
+function eraseEv(e){const evs=e.getCoalescedEvents?e.getCoalescedEvents():[];for(const ev of(evs.length?evs:[e])){const q=pos(ev);eraseAt(q[0],q[1])}}
+$('eraser').addEventListener('click',()=>{eraseMode=!eraseMode;$('eraser').setAttribute('aria-pressed',eraseMode);$('eraser').textContent=eraseMode?'Gomme activée':'Gomme';showErase(eraseMode)});
+// bouton du stylet : la tablette peut lancer une sélection de texte ou un menu ; on les bloque sur le cahier
+document.addEventListener('selectstart',e=>{const t=e.target&&e.target.nodeType===1?e.target:e.target&&e.target.parentElement;if(t&&t.closest&&t.closest('.pad'))e.preventDefault()});
+cv.addEventListener('dragstart',e=>e.preventDefault());
+cv.addEventListener('contextmenu',e=>{e.preventDefault();if(!penRule().ctx)return;ctxErase=true;
+  if(cur&&cur.p.length<6){strokes.splice(strokes.indexOf(cur),1);erasing=cur.id;cur=null;redraw()}showErase(true)});
+cv.addEventListener('pointerdown',e=>{if(!accept(e))return;e.preventDefault();try{cv.setPointerCapture(e.pointerId)}catch(_){}
+  if(eraseMode||penErase(e)){erasing=e.pointerId;showErase(true);eraseEv(e);return}
   cur={id:e.pointerId,p:[pos(e)]};strokes.push(cur);$('tip').style.display='none';redraw()});
-cv.addEventListener('pointermove',e=>{if(erasing===e.pointerId){e.preventDefault();const evs=e.getCoalescedEvents?e.getCoalescedEvents():[e];for(const ev of evs){const q=pos(ev);eraseAt(q[0],q[1])}return}
-  if(cur&&e.pointerId===cur.id&&penErase(e)){strokes.pop();cur=null;erasing=e.pointerId;redraw();return}
+cv.addEventListener('pointermove',e=>{
+  if(erasing===e.pointerId){e.preventDefault();eraseEv(e);return}
+  // cas Samsung : stylet « posé » (buttons=1) sans pointerdown = bouton latéral enfoncé
+  if(!cur&&e.pointerType==='pen'&&(e.buttons&1)){e.preventDefault();sdrag=true;showErase(true);eraseEv(e);return}
+  if(!cur&&sdrag&&e.pointerType==='pen'&&!(e.buttons&1)){sdrag=false;showErase(eraseMode)}
+  if(!cur&&e.pointerType==='pen')showErase(eraseMode||penErase(e)); // survol bouton enfoncé : le cahier passe en gomme
+  if(cur&&e.pointerId===cur.id&&penErase(e)){if(cur.p.length<6)strokes.splice(strokes.indexOf(cur),1);cur=null;erasing=e.pointerId;showErase(true);redraw();eraseEv(e);return}
   if(!cur||e.pointerId!==cur.id)return;e.preventDefault();const evs=e.getCoalescedEvents?e.getCoalescedEvents():[e];for(const ev of evs){const q=pos(ev),l=cur.p[cur.p.length-1];if(Math.abs(q[0]-l[0])+Math.abs(q[1]-l[1])<1.2)continue;cur.p.push(q);ctx.lineWidth=2.2+3*(q[3]||.5);ctx.beginPath();ctx.moveTo(l[0],l[1]);ctx.lineTo(q[0],q[1]);ctx.stroke()}});
-const endS=e=>{if(erasing===e.pointerId){erasing=null;return}if(cur&&e.pointerId===cur.id){if(cur.p.length===1)redraw();cur=null}};
+const endS=e=>{ctxErase=false;if(erasing===e.pointerId){erasing=null;showErase(eraseMode);return}if(cur&&e.pointerId===cur.id){if(cur.p.length===1)redraw();cur=null}};
 cv.addEventListener('pointerup',endS);cv.addEventListener('pointercancel',endS);
-cv.addEventListener('contextmenu',e=>e.preventDefault());
+cv.addEventListener('pointerleave',()=>{if(!cur&&erasing==null){sdrag=false;showErase(eraseMode)}});
 
 /* ---------- reconnaissance ---------- */
 function strokesByLine(){
@@ -393,12 +433,63 @@ function finish(){
 }
 
 /* ---------- réglages ---------- */
-$('opset').addEventListener('click',()=>{$('eng').value=cfg.eng;$('key').value=cfg.key;$('model').value=cfg.model;$('finger').checked=cfg.finger;$('setmsg').className='msg';$('title').textContent='Réglages';show('v-set')});
+$('opset').addEventListener('click',()=>{$('eng').value=cfg.eng;$('key').value=cfg.key;$('model').value=cfg.model;$('finger').checked=cfg.finger;$('setmsg').className='msg';$('ptbox').hidden=true;paintPenState();$('title').textContent='Réglages';show('v-set')});
 $('saveset').addEventListener('click',()=>{cfg={eng:$('eng').value,key:$('key').value.trim(),model:$('model').value.trim()||'gemini-flash-latest',finger:$('finger').checked};LS.set('sour-cfg',cfg);$('setmsg').className='msg on good';$('setmsg').textContent='Enregistré.'});
 let resetArm=false;
 $('reset').addEventListener('click',e=>{if(!resetArm){resetArm=true;e.target.textContent='Toucher encore pour confirmer';return}prog={};LS.set('sour-prog',prog);resetArm=false;e.target.textContent='Remettre les étoiles à zéro';$('setmsg').className='msg on info';$('setmsg').textContent='Étoiles remises à zéro.'});
 $('home').addEventListener('click',()=>{if(audio){audio.pause();audio=null}renderHome()});
 addEventListener('resize',()=>{if($('v-ex').classList.contains('on'))sizePad()});
+/* ---------- test et réglage du bouton du S Pen (repris du carnet maths) ---------- */
+function penStateTxt(){const r=penRule();return r.drag?'Réglé : bouton enfoncé + frotter = gomme (type Samsung).':r.mask?'Réglé : bouton = signal buttons '+r.mask+'.':r.ptype?'Réglé : bouton = type « '+r.ptype+' ».':r.ctx?'Réglé : bouton = appui long / menu.':'Pas encore réglé sur cette tablette (les réglages connus restent actifs).'}
+function paintPenState(){$('penstate').textContent=penStateTxt()}
+$('pentest').addEventListener('click',()=>{
+  const box=$('ptbox');box.hidden=false;const zone=$('ptZone'),pc=zone.querySelector('canvas'),c2=pc.getContext('2d');
+  const fit=()=>{const r=zone.getBoundingClientRect();pc.width=r.width;pc.height=r.height};fit();
+  const steps=[
+    {k:'normal',t:'1/3 · Tracez un trait NORMAL dans le cadre, avec le stylet, sans toucher au bouton.'},
+    {k:'bouton',t:'2/3 · Gardez le BOUTON du stylet enfoncé, puis tracez un trait dans le cadre (bouton enfoncé jusqu’à la fin).'},
+    {k:'survol',t:'3/3 · Bouton enfoncé, survolez le cadre SANS le toucher pendant 2 secondes, puis touchez-le.'}];
+  let i=0,down=false,last=null;const data={normal:[],bouton:[],survol:[]},log=[];
+  const rec=(type,e)=>{const o={t:type,pt:e.pointerType||'',b:e.buttons??'',btn:e.button??'',p:e.pressure!=null?Math.round(e.pressure*100)/100:'',key:e.key||''};
+    const k=steps[i]?steps[i].k:'fin';if(data[k]&&data[k].length<400)data[k].push(o);log.push(k+' '+JSON.stringify(o));if(log.length>300)log.shift();
+    $('ptLive').textContent=`Dernier signal : ${type}\ntype=${o.pt||'-'}  buttons=${o.b}  button=${o.btn}  pression=${o.p}${o.key?'  touche='+o.key:''}`;
+    $('ptRep').value=JSON.stringify({app:'mes-sourates '+VERSION,ua:navigator.userAgent,regle:penRule(),etape:k,log:log.slice(-120)}).replace(/","/g,'",\n"')};
+  zone.onpointerdown=e=>{e.preventDefault();try{zone.setPointerCapture(e.pointerId)}catch(_){}down=true;last=[e.offsetX,e.offsetY];rec('pointerdown',e)};
+  zone.onpointermove=e=>{rec(down?'pointermove':'survol',e);const drag=down||(e.pointerType==='pen'&&(e.buttons&1));if(drag&&last){c2.strokeStyle=steps[i]&&steps[i].k!=='normal'?'#b3392f':'#1d1b16';c2.lineWidth=3;c2.lineCap='round';c2.beginPath();c2.moveTo(last[0],last[1]);c2.lineTo(e.offsetX,e.offsetY);c2.stroke()}last=[e.offsetX,e.offsetY]};
+  zone.onpointerup=zone.onpointercancel=e=>{if(!down)return;down=false;rec(e.type,e)};
+  zone.oncontextmenu=e=>{e.preventDefault();rec('contextmenu',e)};zone.onauxclick=e=>{e.preventDefault();rec('auxclick',e)};
+  const onKey=e=>rec('touche',e);removeEventListener('keydown',window.__ptKey||(()=>{}));window.__ptKey=onKey;addEventListener('keydown',onKey);
+  const draw=()=>{c2.clearRect(0,0,pc.width,pc.height);last=null;$('ptRes').innerHTML='';
+    if(i<steps.length){$('ptStep').textContent=steps[i].t;$('ptBtns').innerHTML='<button class="big primary" data-x="next">C’est fait, étape suivante</button><button class="big ghost" data-x="redo">Recommencer cette étape</button>'}
+    else analyse()};
+  const analyse=()=>{
+    const pens=a=>a.filter(o=>/pointer|survol/.test(o.t)),orB=a=>pens(a).reduce((m,o)=>m|(+o.b||0),0);
+    const nB=orB(data.normal),bB=orB(data.bouton)|orB(data.survol),mask=bB&~nB&~1;
+    const nT=new Set(pens(data.normal).map(o=>o.pt)),bT=new Set(pens(data.bouton).map(o=>o.pt)),newT=[...bT].find(t=>t&&!nT.has(t));
+    const both=[...data.bouton,...data.survol],ctxSeen=both.some(o=>o.t==='contextmenu'||o.t==='auxclick'),keySeen=both.find(o=>o.t==='touche');
+    const dragNoDown=both.some(o=>o.t==='survol'&&(+o.b&1)),penType=[...nT][0]||'?';
+    let rule=null,msg='';
+    if(!pens(data.normal).length)msg='<span class="pt-ko">Aucun trait reçu à l’étape 1.</span> Recommencez le test.';
+    else if(dragNoDown){rule={drag:true};msg='<span class="pt-ok">Bouton détecté</span> (la tablette envoie « stylet qui glisse sans être posé » quand le bouton est enfoncé). La gomme est réglée : gardez le bouton enfoncé et frottez sur ce que vous voulez effacer.'}
+    else if(mask){rule={mask};msg=`<span class="pt-ok">Bouton détecté</span> (signal buttons=${bB}, bit ${mask}). La gomme est réglée : gardez le bouton enfoncé en écrivant pour gommer.`}
+    else if(newT){rule={ptype:newT};msg=`<span class="pt-ok">Bouton détecté</span> (le stylet devient « ${esc(newT)} »). La gomme est réglée.`}
+    else if(ctxSeen){rule={ctx:true};msg='<span class="pt-ok">Bouton détecté</span> (appui long / menu). La gomme est réglée : appuyez sur le bouton, puis tracez.'}
+    else msg=`<span class="pt-ko">La tablette n’envoie AUCUN signal à l’appli quand on appuie sur le bouton</span> (stylet vu comme « ${esc(penType)} »${keySeen?', touche '+esc(keySeen.key):''}). Samsung garde le bouton pour lui. À essayer :<ol><li>Paramètres → Fonctions avancées → S Pen → <b>Air command</b> : le désactiver (ou « bouton du S Pen appuyé » → rien), puis refaire le test.</li><li>Ouvrir l’appli dans <b>Chrome</b>, puis refaire le test.</li><li>Sinon : le bouton <b>Gomme</b> sous le cahier marche toujours.</li></ol>`;
+    if(rule)LS.set('sour-pen',Object.assign(rule,{date:new Date().toISOString(),type:penType}));
+    const rapport={app:'mes-sourates '+VERSION,date:new Date().toISOString(),ua:navigator.userAgent,regle:rule,resume:{normalButtons:nB,boutonButtons:bB,typesNormal:[...nT],typesBouton:[...bT],menu:ctxSeen,touche:keySeen?keySeen.key:null},normal:data.normal.slice(0,60),bouton:data.bouton.slice(0,80),survol:data.survol.slice(0,80)};
+    LS.set('sour-pen-rapport',rapport);$('ptRep').value=JSON.stringify(rapport);
+    $('ptStep').textContent='Résultat';
+    $('ptRes').innerHTML=msg+`<p>Résumé : trait normal buttons=${nB} type=${[...nT].join('/')||'-'} · bouton buttons=${bB} type=${[...bT].join('/')||'-'} · menu=${ctxSeen?'oui':'non'}</p>`;
+    $('ptBtns').innerHTML='<button class="big primary" data-x="close">Terminer</button><button class="big ghost" data-x="restart">Refaire le test</button>'+(penRule().date?'<button class="big ghost" data-x="forget">Effacer le réglage</button>':'');
+    paintPenState()};
+  $('ptBtns').onclick=e=>{const x=e.target.closest('[data-x]');if(!x)return;const k=x.dataset.x;
+    if(k==='next'){i++;draw()}else if(k==='redo'){data[steps[i].k]=[];draw()}
+    else if(k==='restart'){i=0;for(const q in data)data[q]=[];draw()}
+    else if(k==='forget'){localStorage.removeItem('sour-pen');paintPenState();x.remove()}
+    else if(k==='close'){box.hidden=true;removeEventListener('keydown',onKey)}};
+  draw();box.scrollIntoView({block:'start'});
+});
+$('ptCopy').addEventListener('click',()=>{const t=$('ptRep');t.select();(navigator.clipboard?navigator.clipboard.writeText(t.value):Promise.reject()).catch(()=>document.execCommand('copy'));$('ptCopy').textContent='Copié ✓'});
 /* ---------- code d'accès ---------- */
 const LOCKH='0bb1351821dd498a7a396a1c36ca1d4d2fbcb0732400627bd18d66734bae5e7c';
 async function h(c){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('mes-sourates:'+c));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
