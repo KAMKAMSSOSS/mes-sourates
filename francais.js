@@ -224,21 +224,43 @@ function drawStroke(s){const p=s.p;if(!p.length)return;
   for(let k=1;k<p.length;k++){ctx.lineWidth=2.2+3*(p[k][3]||.5);ctx.beginPath();ctx.moveTo(p[k-1][0],p[k-1][1]);ctx.lineTo(p[k][0],p[k][1]);ctx.stroke()}}
 function pos(e){const r=cv.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top,Math.round(e.timeStamp),e.pressure||.5]}
 function accept(e){if(e.pointerType==='pen'){penSeen=true;return true}if(e.pointerType==='mouse')return true;return A.cfg().finger||!penSeen}
-let eraseMode=false,erasing=null;
-// même gomme que la partie Coran : bouton Gomme, bouton latéral du S Pen, ou bout gomme d'un stylet
-const penErase=e=>e.pointerType==='pen'&&((e.buttons&2)||(e.buttons&32)||e.button===2||e.button===5);
+let eraseMode=false,erasing=null,sdrag=false,ctxErase=false;
+/* Copie de la gomme du Coran (index.html), même réglage 'sour-pen' : à garder identique.
+   Gomme du S Pen (même approche que le carnet maths) :
+   1. bouton Gomme à l'écran ;
+   2. bout gomme d'un stylet (bit 32) ou bouton latéral vu comme « clic droit » (bit 2, button 2 ou 5) ;
+   3. S Pen Samsung (Galaxy Tab, Chrome) : bouton enfoncé + contact = AUCUN pointerdown, seulement des
+      pointermove avec buttons=1 et pression 0. Un vrai trait commence toujours par pointerdown : donc un
+      pointermove « posé » sans trait en cours = le bouton est enfoncé, on gomme ;
+   4. règle apprise sur cette tablette par le test « Régler le bouton du S Pen » (Réglages). */
+const penRule=()=>LS.get('sour-pen',{})||{};
+const penErase=e=>{const R=penRule();return ctxErase
+  ||(e.pointerType==='pen'&&((e.buttons&2)||(e.buttons&32)||e.button===2||e.button===5))
+  ||(!!R.mask&&(e.buttons&R.mask))||(!!R.ptype&&e.pointerType===R.ptype)};
+const showErase=on=>$('fr-pad').classList.toggle('erasing',!!on);
 function eraseAt(x,y){const r=16,n=strokes.length;strokes=strokes.filter(s=>!s.p.some(q=>Math.abs(q[0]-x)<r&&Math.abs(q[1]-y)<r));if(strokes.length!==n)redraw()}
-function setErase(on){eraseMode=on;$('fr-eraser').setAttribute('aria-pressed',on);$('fr-eraser').textContent=on?'Gomme activée':'Gomme';$('fr-pad').classList.toggle('erasing',on)}
+function eraseEv(e){const evs=e.getCoalescedEvents?e.getCoalescedEvents():[];for(const ev of(evs.length?evs:[e])){const q=pos(ev);eraseAt(q[0],q[1])}}
+function setErase(on){eraseMode=on;$('fr-eraser').setAttribute('aria-pressed',on);$('fr-eraser').textContent=on?'Gomme activée':'Gomme';showErase(on)}
 $('fr-eraser').addEventListener('click',()=>setErase(!eraseMode));
-cv.addEventListener('pointerdown',e=>{if(!accept(e))return;e.preventDefault();cv.setPointerCapture(e.pointerId);
-  if(eraseMode||penErase(e)){erasing=e.pointerId;const q=pos(e);eraseAt(q[0],q[1]);return}
+// bouton du stylet : la tablette peut lancer une sélection de texte ou un menu ; on les bloque sur le cahier
+document.addEventListener('selectstart',e=>{const t=e.target&&e.target.nodeType===1?e.target:e.target&&e.target.parentElement;if(t&&t.closest&&t.closest('.pad'))e.preventDefault()});
+cv.addEventListener('dragstart',e=>e.preventDefault());
+cv.addEventListener('contextmenu',e=>{e.preventDefault();if(!penRule().ctx)return;ctxErase=true;
+  if(cur&&cur.p.length<6){strokes.splice(strokes.indexOf(cur),1);erasing=cur.id;cur=null;redraw()}showErase(true)});
+cv.addEventListener('pointerdown',e=>{if(!accept(e))return;e.preventDefault();try{cv.setPointerCapture(e.pointerId)}catch(_){}
+  if(eraseMode||penErase(e)){erasing=e.pointerId;showErase(true);eraseEv(e);return}
   cur={id:e.pointerId,p:[pos(e)]};strokes.push(cur);$('fr-tip').style.display='none';redraw()});
-cv.addEventListener('pointermove',e=>{if(erasing===e.pointerId){e.preventDefault();const evs=e.getCoalescedEvents?e.getCoalescedEvents():[e];for(const ev of evs){const q=pos(ev);eraseAt(q[0],q[1])}return}
-  if(cur&&e.pointerId===cur.id&&penErase(e)){strokes.pop();cur=null;erasing=e.pointerId;redraw();return}
-  if(!cur||e.pointerId!==cur.id)return;e.preventDefault();const evs=e.getCoalescedEvents?e.getCoalescedEvents():[e];
-  for(const ev of evs){const q=pos(ev),l=cur.p[cur.p.length-1];if(Math.abs(q[0]-l[0])+Math.abs(q[1]-l[1])<1.2)continue;cur.p.push(q);ctx.lineWidth=2.2+3*(q[3]||.5);ctx.beginPath();ctx.moveTo(l[0],l[1]);ctx.lineTo(q[0],q[1]);ctx.stroke()}});
-const endS=e=>{if(erasing===e.pointerId){erasing=null;return}if(cur&&e.pointerId===cur.id){if(cur.p.length===1)redraw();cur=null}};
-cv.addEventListener('pointerup',endS);cv.addEventListener('pointercancel',endS);cv.addEventListener('contextmenu',e=>e.preventDefault());
+cv.addEventListener('pointermove',e=>{
+  if(erasing===e.pointerId){e.preventDefault();eraseEv(e);return}
+  // cas Samsung : stylet « posé » (buttons=1) sans pointerdown = bouton latéral enfoncé
+  if(!cur&&e.pointerType==='pen'&&(e.buttons&1)){e.preventDefault();sdrag=true;showErase(true);eraseEv(e);return}
+  if(!cur&&sdrag&&e.pointerType==='pen'&&!(e.buttons&1)){sdrag=false;showErase(eraseMode)}
+  if(!cur&&e.pointerType==='pen')showErase(eraseMode||penErase(e)); // survol bouton enfoncé : le cahier passe en gomme
+  if(cur&&e.pointerId===cur.id&&penErase(e)){if(cur.p.length<6)strokes.splice(strokes.indexOf(cur),1);cur=null;erasing=e.pointerId;showErase(true);redraw();eraseEv(e);return}
+  if(!cur||e.pointerId!==cur.id)return;e.preventDefault();const evs=e.getCoalescedEvents?e.getCoalescedEvents():[e];for(const ev of evs){const q=pos(ev),l=cur.p[cur.p.length-1];if(Math.abs(q[0]-l[0])+Math.abs(q[1]-l[1])<1.2)continue;cur.p.push(q);ctx.lineWidth=2.2+3*(q[3]||.5);ctx.beginPath();ctx.moveTo(l[0],l[1]);ctx.lineTo(q[0],q[1]);ctx.stroke()}});
+const endS=e=>{ctxErase=false;if(erasing===e.pointerId){erasing=null;showErase(eraseMode);return}if(cur&&e.pointerId===cur.id){if(cur.p.length===1)redraw();cur=null}};
+cv.addEventListener('pointerup',endS);cv.addEventListener('pointercancel',endS);
+cv.addEventListener('pointerleave',()=>{if(!cur&&erasing==null){sdrag=false;showErase(eraseMode)}});
 addEventListener('resize',()=>{if($('fr-w').classList.contains('on'))sizePad()});
 
 /* ---------- lecture de l'écriture (Google, français) ---------- */
