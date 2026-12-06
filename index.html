@@ -200,12 +200,17 @@ button:disabled{opacity:.45}
       <button class="big ghost" id="reset">Remettre les étoiles à zéro</button>
     </div>
     <div class="msg" id="setmsg"></div>
+    <h3 style="margin:30px 0 6px;font-size:22px">Sauvegarde complète</h3>
+    <p>Garde toute la progression (Coran, français, anglais) dans un texte. Utile pour changer d'adresse de l'appli ou si la tablette efface ses données. Le code d'accès et la clé Gemini ne sont pas dans la sauvegarde.</p>
+    <div class="tools"><button class="big ghost" id="bkexp">Copier la sauvegarde</button><button class="big ghost" id="bkimp">Restaurer la sauvegarde</button></div>
+    <textarea id="bkall" style="width:100%;min-height:110px;font:13px ui-monospace,monospace;margin-top:8px;user-select:text;-webkit-user-select:text" placeholder="Le texte de sauvegarde apparaît ici. Pour restaurer : collez-le ici puis touchez « Restaurer la sauvegarde »."></textarea>
+    <div class="msg" id="bkmsg"></div>
   </section>
 </main>
 
 <script>
 {
-const VERSION='1.4.0';
+const VERSION='1.4.1';
 const SURAHS=[
  {n:112,ar:'سُورَةُ الإِخْلَاص',fr:'Al-Ikhlâs',sub:'La sincérité',v:['قُلْ هُوَ اللَّهُ أَحَدٌ','اللَّهُ الصَّمَدُ','لَمْ يَلِدْ وَلَمْ يُولَدْ','وَلَمْ يَكُن لَّهُ كُفُوًا أَحَدٌ']},
  {n:113,ar:'سُورَةُ الفَلَق',fr:'Al-Falaq',sub:"L'aube naissante",v:['قُلْ أَعُوذُ بِرَبِّ الْفَلَقِ','مِن شَرِّ مَا خَلَقَ','وَمِن شَرِّ غَاسِقٍ إِذَا وَقَبَ','وَمِن شَرِّ النَّفَّاثَاتِ فِي الْعُقَدِ','وَمِن شَرِّ حَاسِدٍ إِذَا حَسَدَ']},
@@ -507,6 +512,29 @@ $('pentest').addEventListener('click',()=>{
   draw();box.scrollIntoView({block:'start'});
 });
 $('ptCopy').addEventListener('click',()=>{const t=$('ptRep');t.select();(navigator.clipboard?navigator.clipboard.writeText(t.value):Promise.reject()).catch(()=>document.execCommand('copy'));$('ptCopy').textContent='Copié ✓'});
+/* ---------- sauvegarde complète (export / import de toute la progression) ----------
+   Hors sauvegarde, volontairement : 'sour-ok' (code d'accès validé), la clé Gemini (sour-cfg.key) et 'sour-pen-rapport'.
+   Accepte aussi l'ancien export de la partie anglais ({v:1,prog,cfg}). */
+const BK_KEYS=['sour-prog','sour-cfg','sour-pen','fr-prog','en-prog','en-cfg'];
+function bkSay(k,t){const m=$('bkmsg');m.className='msg on '+k;m.textContent=t}
+function bkBuild(){const data={};for(const k of BK_KEYS){const v=LS.get(k,null);if(v==null)continue;if(k==='sour-cfg'){const c=Object.assign({},v);delete c.key;data[k]=c}else data[k]=v}
+  return JSON.stringify({app:'mes-sourates',v:2,version:VERSION,date:new Date().toISOString(),data})}
+function bkParse(txt){let o;try{o=JSON.parse(txt)}catch(e){return null}
+  if(!o||typeof o!=='object')return null;let d=null;
+  if(o.app==='mes-sourates'&&o.v===2&&o.data&&typeof o.data==='object')d=o.data;
+  else if(o.v===1&&o.prog&&typeof o.prog==='object'){d={'en-prog':o.prog};if(o.cfg&&typeof o.cfg==='object')d['en-cfg']=o.cfg}
+  if(!d)return null;const out={};for(const k of BK_KEYS)if(d[k]&&typeof d[k]==='object')out[k]=d[k];
+  return Object.keys(out).length?out:null}
+$('bkexp').addEventListener('click',()=>{const t=bkBuild();$('bkall').value=t;$('bkall').select();
+  (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>bkSay('good','Sauvegarde copiée. Collez-la dans vos notes pour la garder.'),()=>{try{document.execCommand('copy');bkSay('good','Sauvegarde copiée. Collez-la dans vos notes pour la garder.')}catch(e){bkSay('info','Le texte est affiché : copiez-le à la main.')}})});
+let bkArm=false;
+$('bkimp').addEventListener('click',e=>{const d=bkParse($('bkall').value.trim());
+  if(!d){bkArm=false;e.target.textContent='Restaurer la sauvegarde';bkSay('try','Ce texte n\'est pas une sauvegarde de Mes sourates.');return}
+  if(!bkArm){bkArm=true;e.target.textContent='Toucher encore pour confirmer';bkSay('info','Cela remplace la progression de cette tablette par celle de la sauvegarde.');return}
+  for(const k in d){if(k==='sour-cfg'){const cur=LS.get('sour-cfg',{})||{};LS.set(k,Object.assign({},d[k],{key:cur.key||''}))}else LS.set(k,d[k])}
+  bkArm=false;e.target.textContent='Restaurer la sauvegarde';bkSay('good','Sauvegarde restaurée. L\'appli se recharge…');setTimeout(()=>location.reload(),900)});
+$('bkall').addEventListener('input',()=>{bkArm=false;$('bkimp').textContent='Restaurer la sauvegarde'});
+
 /* ---------- code d'accès ---------- */
 const LOCKH='0bb1351821dd498a7a396a1c36ca1d4d2fbcb0732400627bd18d66734bae5e7c';
 async function h(c){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('mes-sourates:'+c));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
