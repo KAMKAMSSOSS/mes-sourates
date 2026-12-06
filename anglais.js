@@ -1,4 +1,4 @@
-/* Apprentissage de l'anglais (v1.4.0, PR 1) : image + voix d'abord, texte ensuite, aucune sanction.
+/* Apprentissage de l'anglais (v1.5.0 : parcours complet) : image + voix d'abord, texte ensuite, aucune sanction.
    Dépend de window.APP (index.html) : show, title, cfg, home.
    NB : la zone d'écriture (gomme S Pen, clé 'sour-pen') est une copie de celle de francais.js, préfixe en-.
    Si la gomme est corrigée un jour : corriger index.html, francais.js ET anglais.js. */
@@ -26,6 +26,7 @@ const THEMES=[
   {e:'Good night',s:'Good night',p:'🌙',a:'تصبح على خير',d:'تصبح على خير'},
   {e:'My name is Amina',s:'My name is A-mi-na',p:'🙋‍♀️',a:'اسمي أمينة',d:'سميتي أمينة'}]}
 ];
+if(window.EN_DATA)THEMES.push(...window.EN_DATA.themes);
 const ALL=THEMES.flatMap(t=>t.items.map(i=>Object.assign({th:t.id},i)));
 const BRAVO=['Bravo ! 🌟','Très bien !','Super !','Magnifique !','Bravo, tu avances bien !'];
 const GENTLE=['On regarde la bonne réponse, doucement.','Ce n\'est pas grave, on le revoit plus tard.','Écoute encore, ça vient.'];
@@ -98,7 +99,8 @@ document.querySelector('main').insertAdjacentHTML('beforeend',`
 </section>
 <section class="view" id="en-voir">
   <div class="enbig"><div class="count" id="en-vc"></div><div class="pic" id="en-vp"></div><div class="word" id="en-vw"></div><div class="ar" id="en-va"></div></div>
-  <div class="enrow"><button class="big primary" id="en-vs">🔊</button><button class="big ghost" id="en-vl">🐢</button><button class="big ghost" id="en-vm">🔊 عربي</button></div>
+  <div class="enrow"><button class="big primary" id="en-vs">🔊</button><button class="big ghost" id="en-vl">🐢</button><button class="big ghost" id="en-vm">🔊 عربي</button><button class="big ghost" id="en-vrec">🎤 Répéter</button></div>
+  <p class="msg" id="en-vmsg"></p>
   <div class="enrow"><button class="big enok" id="en-vnext">▶</button></div>
   <div class="enrow"><button class="big ghost" id="en-vstop" style="min-height:60px;font-size:18px">⏸ Je m'arrête</button></div>
 </section>
@@ -195,6 +197,16 @@ function showVoir(){const it=L[li];A.title('🇬🇧');
  A.show('en-voir');setTimeout(()=>sayEn(it),250)}
 $('en-vs').onclick=()=>sayEn(L[li]);$('en-vl').onclick=()=>sayEn(L[li],true);$('en-vm').onclick=()=>sayAr(L[li]);
 $('en-vnext').onclick=()=>{review(L[li],true);if(li<L.length-1){li++;showVoir()}else{afterL()}};
+/* Répéter à voix haute : elle s'enregistre (5 s max), l'appli redit le modèle puis rejoue sa voix. Rien n'est envoyé ni gardé. */
+let mr=null,rch=[],rurl=null;
+$('en-vrec').onclick=async()=>{const m=$('en-vmsg');
+ if(mr&&mr.state==='recording'){mr.stop();return}
+ if(!navigator.mediaDevices||!window.MediaRecorder){m.className='msg on info';m.textContent='Cette tablette ne sait pas enregistrer la voix.';return}
+ try{const st=await navigator.mediaDevices.getUserMedia({audio:true});mr=new MediaRecorder(st);rch=[];m.className='msg';
+  mr.ondataavailable=e=>rch.push(e.data);
+  mr.onstop=()=>{st.getTracks().forEach(t=>t.stop());const b=new Blob(rch,{type:mr.mimeType||'audio/webm'});if(rurl)URL.revokeObjectURL(rurl);rurl=URL.createObjectURL(b);$('en-vrec').textContent='🎤 Répéter';sayEn(L[li]);setTimeout(()=>{try{new Audio(rurl).play()}catch(e){}},1800)};
+  mr.start();$('en-vrec').textContent='⏹ Stop';setTimeout(()=>{if(mr&&mr.state==='recording')mr.stop()},5000)
+ }catch(e){m.className='msg on info';m.textContent='Le micro n\'est pas autorisé. Autorise-le dans Chrome (cadenas à côté de l\'adresse).'}};
 $('en-vstop').onclick=()=>{hush();open()};
 
 /* ---------- Écouter : touche la bonne image ---------- */
