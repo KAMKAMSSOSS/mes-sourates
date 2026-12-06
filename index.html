@@ -50,6 +50,8 @@ button:disabled{opacity:.45}
 .startg{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:10px}
 .startg button{min-height:60px;font:inherit;font-size:22px;font-weight:700;border-radius:16px;border:2px solid var(--line);background:var(--paper);color:var(--ink)}
 .startg button.on{background:var(--lapis);color:#fff;border-color:var(--lapis)}
+.stp{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.stp .big{min-width:84px;flex:0 0 auto}.stn{flex:1;text-align:center;font-size:56px;font-weight:700;color:var(--lapis2);min-width:90px}
+.startg2{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:10px;margin-top:10px}.startg2 button{min-height:64px;font:inherit;font-size:20px;font-weight:700;border-radius:16px;border:2px solid var(--line);background:var(--paper);color:var(--ink)}
 .basm{text-align:center;font-size:30px;color:var(--soft);margin:0 0 6px}
 .top{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:8px}
 .top .where{flex:1;font-size:20px;color:var(--soft)}
@@ -135,26 +137,36 @@ button:disabled{opacity:.45}
   <!-- CORAN : LISTE DES SOURATES -->
   <section class="view" id="v-coran">
     <h2>Mes sourates</h2>
-    <p class="lead">Choisissez une sourate. Écrivez avec le stylet, l'appli vous dit ce qui est juste. Vous pouvez recommencer autant de fois que vous voulez.</p>
-    <div class="cards" id="cards"></div>
+    <div id="cn"></div>
   </section>
 
   <!-- CHOIX DU MODE -->
   <section class="view" id="v-mode">
+    <div class="tools" style="margin:0 0 10px"><button class="big ghost" id="mback">← Toutes les sourates</button></div>
     <h2 id="mtitle"></h2>
-    <p class="lead">Comment voulez-vous travailler ?</p>
+    <div class="nm ar" id="mar" style="font-size:44px;color:var(--lapis2);text-align:center"></div>
+    <div class="bar" style="height:14px;border-radius:8px;background:var(--line);overflow:hidden;margin:6px 0"><b id="mbar" style="display:block;height:100%;background:var(--ok);width:0"></b></div>
+    <p class="lead" id="mprog"></p>
+    <div class="tools"><button class="big ghost" id="mlisten">🔊 Écouter la sourate</button><button class="big ghost" id="mdl">⬇ Garder le son sur la tablette</button></div>
+    <p class="lead" id="mdlmsg" hidden></p>
+    <div id="mtext" style="margin-top:10px"></div>
+    <h3 style="margin:22px 0 8px;font-size:24px">Comment voulez-vous travailler ?</h3>
     <div class="modes">
       <button class="mode" data-mode="copy"><b>1. Recopier</b><span>Le verset est affiché en léger dans le cahier. Vous écrivez par-dessus.</span></button>
       <button class="mode" data-mode="mem"><b>2. De mémoire, verset par verset</b><span>Le verset est caché. Vous l'écrivez de tête. Un indice est possible.</span></button>
-      <button class="mode" data-mode="all"><b>3. Toute la sourate</b><span id="alldesc">Vous écrivez toute la sourate d'un coup, un verset par ligne.</span></button>
+      <button class="mode" data-mode="all"><b>3. Plusieurs versets d'un coup</b><span id="alldesc">Vous écrivez toute la sourate d'un coup, un verset par ligne.</span></button>
     </div>
-    <div id="startwrap" hidden><h3 style="margin:26px 0 8px;font-size:22px">Commencer au verset</h3><div class="startg" id="startg"></div></div>
+    <div id="startwrap"><h3 style="margin:26px 0 8px;font-size:24px">Commencer au verset</h3>
+      <div class="stp"><button class="big ghost" data-stp="-10">−10</button><button class="big ghost" data-stp="-1">−1</button><div class="stn" id="stn">1</div><button class="big ghost" data-stp="1">+1</button><button class="big ghost" data-stp="10">+10</button></div>
+      <div class="tools"><button class="big ghost" data-jump="0">⏮ Début</button><button class="big ghost" id="jlast" data-jump="last">▶ Où j'en étais</button><button class="big ghost" id="jgrid">Choisir dans la liste</button></div>
+      <div id="startg2" hidden></div><div class="startg" id="startg" hidden></div></div>
   </section>
 
   <!-- EXERCICE -->
   <section class="view" id="v-ex">
     <p class="basm ar" id="basm">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</p>
     <div class="top">
+      <button class="big ghost" id="exback">← La sourate</button>
       <span class="where" id="where"></span>
       <button class="big ghost" id="listen">🔊 Écouter</button>
       <button class="big ghost" id="hint">Indice</button>
@@ -206,15 +218,12 @@ button:disabled{opacity:.45}
   </section>
 </main>
 
+<script src="coran-data.js"></script>
+<script src="coran-audio.js"></script>
 <script>
 {
-const VERSION='1.5.0';
-const SURAHS=[
- {n:112,ar:'سُورَةُ الإِخْلَاص',fr:'Al-Ikhlâs',sub:'La sincérité',v:['قُلْ هُوَ اللَّهُ أَحَدٌ','اللَّهُ الصَّمَدُ','لَمْ يَلِدْ وَلَمْ يُولَدْ','وَلَمْ يَكُن لَّهُ كُفُوًا أَحَدٌ']},
- {n:113,ar:'سُورَةُ الفَلَق',fr:'Al-Falaq',sub:"L'aube naissante",v:['قُلْ أَعُوذُ بِرَبِّ الْفَلَقِ','مِن شَرِّ مَا خَلَقَ','وَمِن شَرِّ غَاسِقٍ إِذَا وَقَبَ','وَمِن شَرِّ النَّفَّاثَاتِ فِي الْعُقَدِ','وَمِن شَرِّ حَاسِدٍ إِذَا حَسَدَ']},
- {n:114,ar:'سُورَةُ النَّاس',fr:'An-Nâs',sub:'Les hommes',v:['قُلْ أَعُوذُ بِرَبِّ النَّاسِ','مَلِكِ النَّاسِ','إِلَٰهِ النَّاسِ','مِن شَرِّ الْوَسْوَاسِ الْخَنَّاسِ','الَّذِي يُوَسْوِسُ فِي صُدُورِ النَّاسِ','مِنَ الْجِنَّةِ وَالنَّاسِ']},
- {n:78,ar:'سُورَةُ النَّبَأ',fr:'An-Naba',sub:'La nouvelle',v:['عَمَّ يَتَسَاءَلُونَ', 'عَنِ النَّبَإِ الْعَظِيمِ', 'الَّذِي هُمْ فِيهِ مُخْتَلِفُونَ', 'كَلَّا سَيَعْلَمُونَ', 'ثُمَّ كَلَّا سَيَعْلَمُونَ', 'أَلَمْ نَجْعَلِ الْأَرْضَ مِهَادًا', 'وَالْجِبَالَ أَوْتَادًا', 'وَخَلَقْنَاكُمْ أَزْوَاجًا', 'وَجَعَلْنَا نَوْمَكُمْ سُبَاتًا', 'وَجَعَلْنَا اللَّيْلَ لِبَاسًا', 'وَجَعَلْنَا النَّهَارَ مَعَاشًا', 'وَبَنَيْنَا فَوْقَكُمْ سَبْعًا شِدَادًا', 'وَجَعَلْنَا سِرَاجًا وَهَّاجًا', 'وَأَنزَلْنَا مِنَ الْمُعْصِرَاتِ مَاءً ثَجَّاجًا', 'لِنُخْرِجَ بِهِ حَبًّا وَنَبَاتًا', 'وَجَنَّاتٍ أَلْفَافًا', 'إِنَّ يَوْمَ الْفَصْلِ كَانَ مِيقَاتًا', 'يَوْمَ يُنفَخُ فِي الصُّورِ فَتَأْتُونَ أَفْوَاجًا', 'وَفُتِحَتِ السَّمَاءُ فَكَانَتْ أَبْوَابًا', 'وَسُيِّرَتِ الْجِبَالُ فَكَانَتْ سَرَابًا', 'إِنَّ جَهَنَّمَ كَانَتْ مِرْصَادًا', 'لِلطَّاغِينَ مَآبًا', 'لَابِثِينَ فِيهَا أَحْقَابًا', 'لَا يَذُوقُونَ فِيهَا بَرْدًا وَلَا شَرَابًا', 'إِلَّا حَمِيمًا وَغَسَّاقًا', 'جَزَاءً وِفَاقًا', 'إِنَّهُمْ كَانُوا لَا يَرْجُونَ حِسَابًا', 'وَكَذَّبُوا بِآيَاتِنَا كِذَّابًا', 'وَكُلَّ شَيْءٍ أَحْصَيْنَاهُ كِتَابًا', 'فَذُوقُوا فَلَن نَزِيدَكُمْ إِلَّا عَذَابًا', 'إِنَّ لِلْمُتَّقِينَ مَفَازًا', 'حَدَائِقَ وَأَعْنَابًا', 'وَكَوَاعِبَ أَتْرَابًا', 'وَكَأْسًا دِهَاقًا', 'لَا يَسْمَعُونَ فِيهَا لَغْوًا وَلَا كِذَّابًا', 'جَزَاءً مِن رَبِّكَ عَطَاءً حِسَابًا', 'رَبِّ السَّمَاوَاتِ وَالْأَرْضِ وَمَا بَيْنَهُمَا الرَّحْمَٰنِ لَا يَمْلِكُونَ مِنْهُ خِطَابًا', 'يَوْمَ يَقُومُ الرُّوحُ وَالْمَلَائِكَةُ صَفًّا لَا يَتَكَلَّمُونَ إِلَّا مَنْ أَذِنَ لَهُ الرَّحْمَٰنُ وَقَالَ صَوَابًا', 'ذَٰلِكَ الْيَوْمُ الْحَقُّ فَمَن شَاءَ اتَّخَذَ إِلَىٰ رَبِّهِ مَآبًا', 'إِنَّا أَنذَرْنَاكُمْ عَذَابًا قَرِيبًا يَوْمَ يَنظُرُ الْمَرْءُ مَا قَدَّمَتْ يَدَاهُ وَيَقُولُ الْكَافِرُ يَا لَيْتَنِي كُنتُ تُرَابًا']}
-];
+const VERSION='1.6.0';
+const SURAHS=window.CORAN||[];
 const BRAVO=['Bravo, c\'est parfait ! 🌟','Magnifique, tout est juste !','Machallah, très bien écrit !','Excellent, continuez comme ça !','Parfait, qu\'Allah vous facilite !'];
 const COURAGE=['Presque ! Regardez les mots en couleur et réessayez.','Très bon effort. Encore un petit essai ?','Vous avancez bien. On recommence ce verset ?','Pas de souci, on apprend en recommençant.'];
 const $=id=>document.getElementById(id);
@@ -359,21 +368,52 @@ let S=null,mode='copy',vi=0,hintN=0,tries=0;
 function show(v){for(const s of document.querySelectorAll('.view'))s.classList.toggle('on',s.id===v);$('home').hidden=v==='v-home';scrollTo(0,0)}
 function renderHome(){
   $('title').textContent='Mes sourates';
-  $('cards').innerHTML=SURAHS.map(s=>{const m=mastered(s.n);return `<button class="card" data-s="${s.n}"><span class="nm ar">${s.ar}</span><span class="fr">${s.fr}</span><span class="meta">${s.sub} · ${s.v.length} versets</span><span class="stars" aria-label="${m} versets sur ${s.v.length} réussis de mémoire">${s.v.length>6?'★ '+m+' / '+s.v.length+' versets':'★'.repeat(m)+'☆'.repeat(s.v.length-m)}</span></button>`}).join('');
-  show('v-coran');
+  if(window.CN)CN.render();show('v-coran');
 }
 function renderSubjects(){$('title').textContent='Mes sourates';show('v-home')}
-$('go-coran').addEventListener('click',renderHome);
+$('go-coran').addEventListener('click',()=>{if(window.CN)CN.reset();renderHome()});
+$('mback').addEventListener('click',renderHome);
+$('exback').addEventListener('click',()=>{if(audio)stopAudio();openMode()});
 $('go-fr').addEventListener('click',()=>window.FR&&window.FR.open());
 let start=0;
-function renderStart(){const long=S.v.length>6;$('startwrap').hidden=!long;$('alldesc').textContent=long?'Vous écrivez la sourate 4 versets à la fois, un verset par ligne, jusqu\'à la fin.':'Vous écrivez toute la sourate d\'un coup, un verset par ligne.';if(long)$('startg').innerHTML=S.v.map((_,i)=>`<button data-st="${i}" class="${i===start?'on':''}">${i+1}</button>`).join('')}
-$('startg').addEventListener('click',e=>{const b=e.target.closest('[data-st]');if(!b)return;start=+b.dataset.st;renderStart()});
-$('cards').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(!b)return;S=SURAHS.find(x=>x.n==b.dataset.s);start=0;renderStart();$('mtitle').textContent=S.fr+' · '+S.sub;$('title').textContent=S.fr;show('v-mode')});
-document.querySelectorAll('.mode').forEach(b=>b.addEventListener('click',()=>{mode=b.dataset.mode;vi=start;startEx()}));
+const stopAudio=()=>{if(window.CA)CA.stop();audio=null};
+function renderStart(){const long=S.v.length>6;$('startwrap').hidden=!long;start=Math.max(0,Math.min(S.v.length-1,start));$('stn').textContent=start+1;
+  $('alldesc').textContent=long?'Vous écrivez la sourate 4 versets à la fois, un verset par ligne, jusqu\'à la fin.':'Vous écrivez toute la sourate d\'un coup, un verset par ligne.';
+  const L=LS.get('sour-last',null);$('jlast').hidden=!(L&&L.n===S.n&&L.v>0);$('startg').hidden=true;$('startg2').hidden=true;$('startg2').className='startg2'}
+$('startwrap').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.stp){start+=+b.dataset.stp;renderStart();return}
+  if(b.dataset.jump!=null){const L=LS.get('sour-last',null);start=b.dataset.jump==='last'?(L?L.v:0):0;renderStart();return}
+  if(b.id==='jgrid'){const g=$('startg2');if(!g.hidden){g.hidden=true;$('startg').hidden=true;return}let h='';for(let a=0;a<S.v.length;a+=10)h+=`<button data-blk="${a}">${a+1} – ${Math.min(a+10,S.v.length)}</button>`;g.innerHTML=h;g.hidden=false;return}
+  if(b.dataset.blk!=null){const a=+b.dataset.blk,g=$('startg');g.innerHTML=Array.from({length:Math.min(10,S.v.length-a)},(_,k)=>`<button data-st="${a+k}" class="${a+k===start?'on':''}">${a+k+1}</button>`).join('');g.hidden=false;return}
+  if(b.dataset.st!=null){start=+b.dataset.st;renderStart();return}});
+function openMode(){
+  $('mtitle').textContent=S.n+' · '+S.fr+(S.sub!==S.fr?' · '+S.sub:'');$('mar').textContent=S.ar;$('title').textContent=S.fr;
+  const m=mastered(S.n);$('mbar').style.width=Math.round(m*100/S.v.length)+'%';$('mprog').textContent=m+' versets sur '+S.v.length+' réussis de mémoire';
+  $('mtext').innerHTML='';$('mlisten').textContent='🔊 Écouter la sourate';$('mdlmsg').hidden=true;
+  renderStart();show('v-mode');
+  if(window.CA&&CA.supported()){CA.stats().then(st=>{const k=st.per[S.n]||0;$('mdl').textContent=k>=S.v.length?'✓ Son gardé sur la tablette':'⬇ Garder le son sur la tablette';$('mdl').dataset.done=k>=S.v.length?'1':''})}else $('mdl').hidden=true}
+function openSurah(n,from,go){stopAudio();S=SURAHS.find(x=>x.n===n);if(!S)return;start=from||0;
+  if(go){const L=LS.get('sour-last',{});mode=L.mode||'mem';vi=Math.min(start,S.v.length-1);startEx();return}
+  openMode()}
+window.CAPP={open:openSurah};
+$('mlisten').addEventListener('click',()=>{
+  if(CA.playing()){stopAudio();$('mlisten').textContent='🔊 Écouter la sourate';$('mtext').innerHTML='';return}
+  const list=Array.from({length:S.v.length-start},(_,k)=>start+k);$('mlisten').textContent='⏹ Arrêter';
+  CA.play(S.n,list,{onverse:i=>{$('mtext').innerHTML=`<div class="verse ar">${esc(S.v[i])} <span class="num">﴿${i+1}﴾</span></div>`},onend:()=>{$('mlisten').textContent='🔊 Écouter la sourate';$('mtext').innerHTML=''},onerror:()=>{$('mlisten').textContent='🔊 Écouter la sourate';$('mdlmsg').hidden=false;$('mdlmsg').textContent='Le son demande une connexion internet (ou garder le son sur la tablette).'}})});
+$('mdl').addEventListener('click',async()=>{const b=$('mdl'),m=$('mdlmsg');if(b.dataset.run){CA.cancel();return}
+  if(b.dataset.done){m.hidden=false;m.textContent='Le son de cette sourate est déjà gardé sur la tablette.';return}
+  b.dataset.run=1;b.textContent='⏹ Arrêter';m.hidden=false;
+  try{const r=await CA.dlSurah(S.n,S.v.length,(d,t,e)=>{m.textContent=d+' / '+t+' versets'+(e?' · '+e+' à reprendre':'')});
+    m.textContent=r.aborted?'Arrêté. Ce qui est gardé reste disponible.':r.err?r.err+' versets n\'ont pas pu être gardés (pas de connexion ?). Touchez encore pour finir.':'Terminé : le son est gardé sur la tablette.'}
+  catch(e){m.textContent=e.message}
+  delete b.dataset.run;openMode_dl()});
+function openMode_dl(){CA.stats().then(st=>{const k=st.per[S.n]||0;$('mdl').textContent=k>=S.v.length?'✓ Son gardé sur la tablette':'⬇ Garder le son sur la tablette';$('mdl').dataset.done=k>=S.v.length?'1':''})}
+document.querySelectorAll('.mode').forEach(b=>b.addEventListener('click',()=>{stopAudio();mode=b.dataset.mode;vi=start;startEx()}));
 const PASS=s=>s.v.length<=6?s.v.length:4;
 function span(){if(mode!=='all')return[vi];const k=Math.min(PASS(S),S.v.length-vi);return Array.from({length:k},(_,i)=>vi+i)}
 function expectedNow(){return span().map(i=>S.v[i])}
 function startEx(){
+  LS.set('sour-last',{n:S.n,v:vi,mode});$('basm').hidden=(S.n===1||S.n===9);
   lines=mode==='all'?span().length:2;hintN=0;tries=0;strokes=[];
   const sp=span();$('where').textContent=mode==='all'?(sp.length===S.v.length?'Toute la sourate · un verset par ligne':'Versets '+(sp[0]+1)+' à '+(sp[sp.length-1]+1)+' sur '+S.v.length+' · un verset par ligne'):'Verset '+(vi+1)+' sur '+S.v.length;
   $('hint').hidden=mode==='copy';$('listen').hidden=false;
@@ -401,10 +441,8 @@ $('undo').addEventListener('click',()=>{strokes.pop();redraw()});
 $('clear').addEventListener('click',()=>{strokes=[];redraw();$('msg').className='msg';renderVerse(null)});
 let audio=null;
 $('listen').addEventListener('click',()=>{
-  const list=span();let k=0;
-  if(audio){audio.pause();audio=null;return}
-  const play=()=>{if(k>=list.length){audio=null;return}const id=String(S.n).padStart(3,'0')+String(list[k]+1).padStart(3,'0');audio=new Audio('https://everyayah.com/data/Alafasy_128kbps/'+id+'.mp3');audio.onended=()=>{k++;play()};audio.play().catch(()=>{audio=null;say('info','Le son demande une connexion internet.')})};
-  play();
+  if(CA.playing()){stopAudio();return}
+  CA.play(S.n,span(),{onerror:()=>say('info','Le son demande une connexion internet (ou garder le son sur la tablette).')});
 });
 function say(kind,html){const m=$('msg');m.className='msg on '+kind;m.innerHTML=html}
 $('check').addEventListener('click',async()=>{
@@ -457,7 +495,7 @@ $('opset').addEventListener('click',()=>{$('eng').value=cfg.eng;$('key').value=c
 $('saveset').addEventListener('click',()=>{cfg={eng:$('eng').value,key:$('key').value.trim(),model:$('model').value.trim()||'gemini-flash-latest',finger:$('finger').checked};LS.set('sour-cfg',cfg);$('setmsg').className='msg on good';$('setmsg').textContent='Enregistré.'});
 let resetArm=false;
 $('reset').addEventListener('click',e=>{if(!resetArm){resetArm=true;e.target.textContent='Toucher encore pour confirmer';return}prog={};LS.set('sour-prog',prog);resetArm=false;e.target.textContent='Remettre les étoiles à zéro';$('setmsg').className='msg on info';$('setmsg').textContent='Étoiles remises à zéro.'});
-$('home').addEventListener('click',()=>{if(audio){audio.pause();audio=null}renderSubjects()});
+$('home').addEventListener('click',()=>{stopAudio();renderSubjects()});
 addEventListener('resize',()=>{if($('v-ex').classList.contains('on'))sizePad()});
 /* ---------- test et réglage du bouton du S Pen (repris du carnet maths) ---------- */
 function penStateTxt(){const r=penRule();return r.drag?'Réglé : bouton enfoncé + frotter = gomme (type Samsung).':r.mask?'Réglé : bouton = signal buttons '+r.mask+'.':r.ptype?'Réglé : bouton = type « '+r.ptype+' ».':r.ctx?'Réglé : bouton = appui long / menu.':'Pas encore réglé sur cette tablette (les réglages connus restent actifs).'}
@@ -529,6 +567,7 @@ window.__t={compare,norm};
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
 </script>
+<script src="coran-nav.js"></script>
 <script src="francais.js"></script>
 <script src="anglais-data.js"></script>
 <script src="anglais.js"></script>

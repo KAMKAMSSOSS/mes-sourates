@@ -1,7 +1,7 @@
 /* Sauvegarde globale (v1.5.0) : exporter / importer toute la progression dans Réglages. Aucune clé, aucun code d'accès n'est exporté. */
 (()=>{
 const $=id=>document.getElementById(id);
-const KEYS=['sour-prog','sour-cfg','sour-pen','fr-prog','en-prog','en-cfg','ar-prog','ar-cfg','sport-prog','kine-prog'];
+const KEYS=['sour-prog','sour-cfg','sour-pen','sour-fav','sour-last','fr-prog','en-prog','en-cfg','ar-prog','ar-cfg','sport-prog','kine-prog'];
 const strip=(k,v)=>{if(v&&typeof v==='object'&&!Array.isArray(v)){const o=Object.assign({},v);delete o.key;delete o.apiKey;return o}return v};
 const v=$('v-set');if(!v)return;
 v.insertAdjacentHTML('beforeend',`<div style="border-top:2px solid var(--line);margin-top:30px;padding-top:6px"><h3 style="font-size:22px">Sauvegarde de la progression</h3>
