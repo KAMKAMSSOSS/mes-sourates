@@ -223,7 +223,7 @@ button:disabled{opacity:.45}
 <script src="coran-audio.js"></script>
 <script>
 {
-const VERSION='1.7.0';
+const VERSION='1.7.1';
 const SURAHS=window.CORAN||[];
 const BRAVO=['Bravo, c\'est parfait ! 🌟','Magnifique, tout est juste !','Machallah, très bien écrit !','Excellent, continuez comme ça !','Parfait, qu\'Allah vous facilite !'];
 const COURAGE=['Presque ! Regardez les mots en couleur et réessayez.','Très bon effort. Encore un petit essai ?','Vous avancez bien. On recommence ce verset ?','Pas de souci, on apprend en recommençant.'];
@@ -567,7 +567,10 @@ $('ver').textContent=VERSION;
 window.APP={show,title:t=>{$('title').textContent=t},cfg:()=>cfg,home:renderSubjects};
 renderSubjects();
 window.__t={compare,norm};
-if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+if('serviceWorker' in navigator&&location.protocol==='https:'){const had=!!navigator.serviceWorker.controller;navigator.serviceWorker.register('sw.js').then(r=>{r.update();document.addEventListener('visibilitychange',()=>{if(!document.hidden)r.update()})}).catch(()=>{});
+ navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!sessionStorage.getItem('sour-rl')){sessionStorage.setItem('sour-rl','1');location.reload()}});}
+/* contrôle de version : si le serveur a une version plus récente que celle affichée, on recharge une fois */
+fetch('index.html?v='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const VERSION='([0-9.]+)'/);if(m&&m[1]!==VERSION&&!sessionStorage.getItem('sour-rv')){sessionStorage.setItem('sour-rv','1');(navigator.serviceWorker&&navigator.serviceWorker.getRegistration?navigator.serviceWorker.getRegistration():Promise.resolve()).then(r=>r&&r.update()).finally(()=>setTimeout(()=>location.reload(),600))}}).catch(()=>{});
 }
 </script>
 <script src="coran-nav.js"></script>
