@@ -79,7 +79,7 @@ const css=`
 #en-pad .ghosttxt{font-family:"Atkinson Hyperlegible",system-ui,sans-serif;color:rgba(31,78,140,.16);font-size:clamp(44px,7vw,72px);line-height:1;justify-content:flex-start;padding:0 16px}
 #en-pad .gl{display:flex;align-items:flex-end;justify-content:center}
 #en-eraser[aria-pressed=true]{background:var(--gold);color:#fff;border-color:var(--gold)}
-.verse .w.bad{color:var(--mid);background:#fbefd7;text-decoration:none}
+#en-wv .w.bad{color:var(--mid);background:#fbefd7;text-decoration:none}
 .enkamel{border-top:2px solid var(--line);margin-top:30px;padding-top:6px}
 .enkamel textarea{width:100%;min-height:90px;font:13px ui-monospace,monospace;user-select:text;-webkit-user-select:text}
 `;
