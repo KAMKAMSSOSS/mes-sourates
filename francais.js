@@ -62,13 +62,9 @@ function done(N,k){(prog[N.id]=prog[N.id]||{})[k]=1;LS.set('fr-prog',prog)}
 
 /* ---------- la voix ---------- */
 let voice=null;
-function findVoice(){if(!window.speechSynthesis)return;const vs=speechSynthesis.getVoices().filter(v=>/^fr[-_]FR/i.test(v.lang)||/^fr/i.test(v.lang));voice=vs.find(v=>/^fr[-_]FR/i.test(v.lang)&&v.localService)||vs.find(v=>/^fr[-_]FR/i.test(v.lang))||vs[0]||null}
-if(window.speechSynthesis){findVoice();speechSynthesis.addEventListener&&speechSynthesis.addEventListener('voiceschanged',findVoice)}
-function speak(t,slow){
-  if(!window.speechSynthesis){msg('info','Cette tablette ne sait pas lire à voix haute.');return}
-  speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t.replace(/\.$/,''));u.lang='fr-FR';if(voice)u.voice=voice;u.rate=slow?.55:.85;speechSynthesis.speak(u);
-}
-const hush=()=>{if(window.speechSynthesis)speechSynthesis.cancel()};
+function findVoice(){voice=window.VOIX?VOIX.get('fr'):null}
+function speak(t,slow){window.VOIX&&VOIX.say(t.replace(/\.$/,''),'fr',{slow,missing:()=>{const m=document.getElementById('fr-qm');if(m){m.className='msg on info';m.textContent='Pas de voix française et pas d\'internet : voir Réglages, Voix.'}}})}
+const hush=()=>{window.VOIX&&VOIX.stop()};
 
 /* ---------- écrans ---------- */
 const css=`
@@ -113,6 +109,7 @@ document.querySelector('main').insertAdjacentHTML('beforeend',`
 </section>
 <section class="view" id="fr-voir">
   <div class="frbig"><div class="count" id="fr-vc"></div><div class="pic" id="fr-vp"></div><div class="word" id="fr-vw"></div><div class="ar" id="fr-va"></div></div>
+  <div id="fr-aide"></div>
   <div class="frrow"><button class="big primary" id="fr-vs">🔊 Écouter</button><button class="big ghost" id="fr-vl">🐢 Lentement</button></div>
   <div class="frrow"><button class="big ghost" id="fr-vprev">← Avant</button><button class="big primary" id="fr-vnext">Suivant →</button></div>
 </section>
@@ -164,6 +161,7 @@ function showVoir(){const it=N.items[vi];
   $('fr-vc').textContent=(vi+1)+' / '+N.items.length;$('fr-vp').textContent=it.p||'🗓️';$('fr-vp').className='pic'+(isNum(it.p)?' num':'');
   $('fr-vw').innerHTML=wordHTML(it)+(it.h?`<div style="font-size:22px;color:var(--soft);font-weight:400">le son « ${esc(it.h)} »</div>`:'');$('fr-va').textContent=it.a;
   $('fr-vprev').disabled=vi===0;$('fr-vnext').textContent=vi===N.items.length-1?'Terminé ✓':'Suivant →';
+  {const GL=window.GL||{fr2en:{}};$('fr-aide').innerHTML=window.AIDE?AIDE.html({en:GL.fr2en[it.f]||''}):''}
   A.show('fr-voir');setTimeout(()=>speak(it.f),250);
 }
 $('fr-vs').addEventListener('click',()=>speak(N.items[vi].f));
@@ -222,7 +220,7 @@ function redraw(){
 function drawStroke(s){const p=s.p;if(!p.length)return;
   if(p.length===1){ctx.beginPath();ctx.arc(p[0][0],p[0][1],2.4,0,7);ctx.fillStyle='#1d1b16';ctx.fill();return}
   for(let k=1;k<p.length;k++){ctx.lineWidth=2.2+3*(p[k][3]||.5);ctx.beginPath();ctx.moveTo(p[k-1][0],p[k-1][1]);ctx.lineTo(p[k][0],p[k][1]);ctx.stroke()}}
-function pos(e){const r=cv.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top,Math.round(e.timeStamp),e.pressure||.5]}
+function pos(e){const r=cv.getBoundingClientRect(),k=r.width?cv.offsetWidth/r.width:1;return[(e.clientX-r.left)*k,(e.clientY-r.top)*k,Math.round(e.timeStamp),e.pressure||.5]}
 function accept(e){if(e.pointerType==='pen'){penSeen=true;return true}if(e.pointerType==='mouse')return true;return A.cfg().finger||!penSeen}
 let eraseMode=false,erasing=null,sdrag=false,ctxErase=false;
 /* Copie de la gomme du Coran (index.html), même réglage 'sour-pen' : à garder identique.

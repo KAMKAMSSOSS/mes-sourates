@@ -172,6 +172,7 @@ button:disabled{opacity:.45}
       <button class="big ghost" id="hint">Indice</button>
     </div>
     <div class="verse ar" id="verse"></div>
+    <div id="aide"></div>
     <div class="pad" id="pad"><canvas id="cv"></canvas><div class="ghosttxt ar" id="ghost"></div><span class="tip" id="tip">Écrivez ici avec le stylet</span></div>
     <div class="tools">
       <button class="big ghost" id="eraser" aria-pressed="false">Gomme</button>
@@ -222,7 +223,7 @@ button:disabled{opacity:.45}
 <script src="coran-audio.js"></script>
 <script>
 {
-const VERSION='1.6.0';
+const VERSION='1.7.0';
 const SURAHS=window.CORAN||[];
 const BRAVO=['Bravo, c\'est parfait ! 🌟','Magnifique, tout est juste !','Machallah, très bien écrit !','Excellent, continuez comme ça !','Parfait, qu\'Allah vous facilite !'];
 const COURAGE=['Presque ! Regardez les mots en couleur et réessayez.','Très bon effort. Encore un petit essai ?','Vous avancez bien. On recommence ce verset ?','Pas de souci, on apprend en recommençant.'];
@@ -283,7 +284,7 @@ function drawStroke(s){
   if(p.length===1){ctx.beginPath();ctx.arc(p[0][0],p[0][1],2.4,0,7);ctx.fillStyle='#1d1b16';ctx.fill();return}
   for(let k=1;k<p.length;k++){ctx.lineWidth=2.2+3*(p[k][3]||.5);ctx.beginPath();ctx.moveTo(p[k-1][0],p[k-1][1]);ctx.lineTo(p[k][0],p[k][1]);ctx.stroke()}
 }
-function pos(e){const r=cv.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top,Math.round(e.timeStamp),e.pressure||.5]}
+function pos(e){const r=cv.getBoundingClientRect(),k=r.width?cv.offsetWidth/r.width:1;return[(e.clientX-r.left)*k,(e.clientY-r.top)*k,Math.round(e.timeStamp),e.pressure||.5]}
 function accept(e){if(e.pointerType==='pen'){penSeen=true;return true}if(e.pointerType==='mouse')return true;return cfg.finger||!penSeen}
 let eraseMode=false,erasing=null,sdrag=false,ctxErase=false;
 /* Gomme du S Pen (même approche que le carnet maths) :
@@ -392,14 +393,14 @@ function openMode(){
   $('mtext').innerHTML='';$('mlisten').textContent='🔊 Écouter la sourate';$('mdlmsg').hidden=true;
   renderStart();show('v-mode');
   if(window.CA&&CA.supported()){CA.stats().then(st=>{const k=st.per[S.n]||0;$('mdl').textContent=k>=S.v.length?'✓ Son gardé sur la tablette':'⬇ Garder le son sur la tablette';$('mdl').dataset.done=k>=S.v.length?'1':''})}else $('mdl').hidden=true}
-function openSurah(n,from,go){stopAudio();S=SURAHS.find(x=>x.n===n);if(!S)return;start=from||0;
+function openSurah(n,from,go){stopAudio();if(window.AIDE)AIDE.ensure();S=SURAHS.find(x=>x.n===n);if(!S)return;start=from||0;
   if(go){const L=LS.get('sour-last',{});mode=L.mode||'mem';vi=Math.min(start,S.v.length-1);startEx();return}
   openMode()}
 window.CAPP={open:openSurah};
 $('mlisten').addEventListener('click',()=>{
   if(CA.playing()){stopAudio();$('mlisten').textContent='🔊 Écouter la sourate';$('mtext').innerHTML='';return}
   const list=Array.from({length:S.v.length-start},(_,k)=>start+k);$('mlisten').textContent='⏹ Arrêter';
-  CA.play(S.n,list,{onverse:i=>{$('mtext').innerHTML=`<div class="verse ar">${esc(S.v[i])} <span class="num">﴿${i+1}﴾</span></div>`},onend:()=>{$('mlisten').textContent='🔊 Écouter la sourate';$('mtext').innerHTML=''},onerror:()=>{$('mlisten').textContent='🔊 Écouter la sourate';$('mdlmsg').hidden=false;$('mdlmsg').textContent='Le son demande une connexion internet (ou garder le son sur la tablette).'}})});
+  CA.play(S.n,list,{onverse:i=>{$('mtext').innerHTML=`<div class="verse ar">${esc(S.v[i])} <span class="num">﴿${i+1}﴾</span></div>`+(window.AIDE?AIDE.html(AIDE.coran(S.n,[i])):'')},onend:()=>{$('mlisten').textContent='🔊 Écouter la sourate';$('mtext').innerHTML=''},onerror:()=>{$('mlisten').textContent='🔊 Écouter la sourate';$('mdlmsg').hidden=false;$('mdlmsg').textContent='Le son demande une connexion internet (ou garder le son sur la tablette).'}})});
 $('mdl').addEventListener('click',async()=>{const b=$('mdl'),m=$('mdlmsg');if(b.dataset.run){CA.cancel();return}
   if(b.dataset.done){m.hidden=false;m.textContent='Le son de cette sourate est déjà gardé sur la tablette.';return}
   b.dataset.run=1;b.textContent='⏹ Arrêter';m.hidden=false;
@@ -422,8 +423,10 @@ function startEx(){
   renderVerse(null);show('v-ex');requestAnimationFrame(sizePad);
 }
 function wordsOf(i){return S.v[i].split(' ')}
+function updAide(){const a=$('aide');if(!a||!window.AIDE||!S||!S.n)return;const r=()=>{try{a.innerHTML=AIDE.html(AIDE.coran(S.n,span()))}catch(e){a.innerHTML=''}};r();AIDE.ensure(r)}
+window.addEventListener('aide-update',()=>{if($('v-ex')&&$('v-ex').classList.contains('on'))updAide()});
 function renderVerse(res){
-  const el=$('verse');
+  updAide();const el=$('verse');
   if(mode==='copy'||res){
     el.classList.remove('hid');
     const list=span();let w=0;
@@ -575,6 +578,10 @@ if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceW
 <script src="corps.js"></script>
 <script src="sport.js"></script>
 <script src="kine.js"></script>
+<script src="confort.js"></script>
+<script src="voix.js"></script>
+<script src="aide.js"></script>
+<script src="aide-gloses.js"></script>
 <script src="sauvegarde.js"></script>
 </body>
 </html>

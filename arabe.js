@@ -62,12 +62,9 @@ const disp=it=>it.kind==='w'&&showTk(it)?it.t:it.w;
 
 /* ---------- voix ---------- */
 let vAr=null;
-function findVoices(){if(!window.speechSynthesis)return;const vs=speechSynthesis.getVoices();const l=vs.filter(v=>/^ar/i.test(v.lang));vAr=l.find(v=>v.localService)||l[0]||null}
-if(window.speechSynthesis){findVoices();speechSynthesis.addEventListener&&speechSynthesis.addEventListener('voiceschanged',findVoices)}
-function say(t,slow){if(!window.speechSynthesis){note('Cette tablette ne sait pas lire à voix haute.');return}
- speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='ar';if(vAr)u.voice=vAr;u.rate=slow?.6:.8;speechSynthesis.speak(u);
- if(!vAr)note('Pas de voix arabe sur la tablette. À installer dans les réglages Google de la tablette (voix de synthèse vocale).')}
-const hush=()=>{if(window.speechSynthesis)speechSynthesis.cancel()};
+function findVoices(){vAr=window.VOIX?VOIX.get('ar'):null}
+function say(t,slow){window.VOIX&&VOIX.say(t,'ar',{slow,missing:()=>note('Pas de voix arabe trouvée. Voir Réglages, Voix.')})}
+const hush=()=>{window.VOIX&&VOIX.stop()};
 const sayIt=(it,slow)=>say(it.say,slow);
 function note(t){const m=$('ar-note');if(m){m.textContent=t;m.hidden=false}}
 
@@ -110,6 +107,7 @@ document.querySelector('main').insertAdjacentHTML('beforeend',`
 <section class="view" id="ar-voir">
   <div class="arbig"><div class="count" id="ar-vc"></div><div class="pic" id="ar-vp"></div><div class="arw" id="ar-vw" lang="ar" dir="rtl"></div><div class="arforms" id="ar-vf"></div><div class="fr" id="ar-vfr"></div></div>
   <div class="arrow"><button class="big primary" id="ar-vs">🔊</button><button class="big ghost" id="ar-vl">🐢</button><button class="big ghost" id="ar-vrec">🎤 Répéter</button></div>
+  <div id="ar-aide"></div>
   <p class="msg" id="ar-vmsg"></p>
   <div class="arrow"><button class="big arok" id="ar-vnext">▶</button></div>
   <div class="arrow"><button class="big ghost" id="ar-vstop" style="min-height:60px;font-size:18px">⏸ Je m'arrête</button></div>
@@ -159,7 +157,7 @@ function paintKamel(){
  $('ar-prog-txt').textContent='Jours faits : '+prog.days.length+' · éléments vus : '+seen+' / '+ALLA.length+' · bien installés : '+Object.values(prog.items).filter(w=>w.box>=3).length+' · mini-bilan : '+(prog.bilan>=4?'terminé':prog.bilan+' / 4');
  const fr=ALLA.filter(i=>isSeen(i)&&W_(i.id).box===0&&W_(i.id).seen>=2).slice(0,12);
  $('ar-fragile').textContent='Points fragiles : '+(fr.length?fr.map(i=>i.w).join(' · '):'aucun pour l\'instant');
- $('ar-voices').textContent='Voix arabe : '+(vAr?'trouvée ('+vAr.name+')':'NON trouvée, à installer dans les réglages Google de la tablette')}
+ $('ar-voices').textContent='Voix arabe : '+(vAr?'trouvée ('+vAr.name+')':'pas sur la tablette (voix en ligne Google utilisée, voir Réglages, Voix)')}
 $('ar-tk').addEventListener('change',()=>{acfg.tk=$('ar-tk').value;LS.set('ar-cfg',acfg)});
 $('ar-nn').addEventListener('change',()=>{acfg.n=+$('ar-nn').value;LS.set('ar-cfg',acfg)});
 $('ar-rebilan').addEventListener('click',()=>{prog.bilan=0;prog.sess=null;save();paintKamel()});
@@ -168,7 +166,7 @@ $('opset').addEventListener('click',()=>{findVoices();paintKamel()});
 /* ---------- accueil arabe ---------- */
 function open(){hush();A.title('L\'arabe');$('ar-note').hidden=true;
  $('ar-cards').innerHTML=AR_THEMES.map(t=>`<button class="card" data-t="${t.id}"><span class="ico" style="font-size:52px">${t.ic}</span><span class="fr">${esc(t.t)}</span><span class="meta">${t.items.length} éléments</span></button>`).join('');
- A.show('ar');if(!vAr&&window.speechSynthesis)setTimeout(()=>{findVoices();if(!vAr)note('Pas de voix arabe trouvée sur la tablette (voir Réglages).')},800)}
+ A.show('ar');if(false)setTimeout(()=>{findVoices();if(!vAr)note('Pas de voix arabe trouvée sur la tablette (voir Réglages).')},800)}
 $('go-ar').addEventListener('click',open);
 let T=null;
 $('ar-cards').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(!b)return;T=AR_THEMES.find(t=>t.id===b.dataset.t);themeMenu()});
@@ -221,6 +219,7 @@ function showVoir(){const it=L[li];A.title('🌙');$('ar-vc').textContent=(li+1)
   $('ar-vf').innerHTML=(it.nj?[it.w,'\u200D'+it.w]:[it.w,it.w+'\u200D','\u200D'+it.w+'\u200D','\u200D'+it.w]).map(f=>`<span lang="ar" style="color:${famCol(it)}">${esc(f)}</span>`).join('');
   $('ar-vfr').innerHTML=esc(it.fr)+'<br><span class="arw" style="font-size:44px;display:inline-block" lang="ar">'+esc(it.ex)+'</span>'}
  else{$('ar-vw').textContent=disp(it);$('ar-vf').innerHTML='';$('ar-vfr').textContent=it.fr}
+ {const GL=window.GL||{fr2en:{}};$('ar-aide').innerHTML=window.AIDE?AIDE.html({tr:AIDE.lat(it.say||it.t),en:GL.fr2en[it.fr]||''}):''}
  $('ar-vmsg').className='msg';A.show('ar-voir');setTimeout(()=>sayIt(it),250)}
 $('ar-vs').onclick=()=>sayIt(L[li]);$('ar-vl').onclick=()=>sayIt(L[li],true);
 $('ar-vnext').onclick=()=>{review(L[li],true);if(li<L.length-1){li++;showVoir()}else afterL()};
@@ -271,7 +270,7 @@ function redraw(){ctx.setTransform(dpr,0,0,dpr,0,0);const W=cv.width/dpr,H=cv.he
 function drawStroke(s){const p=s.p;if(!p.length)return;
  if(p.length===1){ctx.beginPath();ctx.arc(p[0][0],p[0][1],2.4,0,7);ctx.fillStyle='#1d1b16';ctx.fill();return}
  for(let k=1;k<p.length;k++){ctx.lineWidth=2.2+3*(p[k][3]||.5);ctx.beginPath();ctx.moveTo(p[k-1][0],p[k-1][1]);ctx.lineTo(p[k][0],p[k][1]);ctx.stroke()}}
-function pos(e){const r=cv.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top,Math.round(e.timeStamp),e.pressure||.5]}
+function pos(e){const r=cv.getBoundingClientRect(),k=r.width?cv.offsetWidth/r.width:1;return[(e.clientX-r.left)*k,(e.clientY-r.top)*k,Math.round(e.timeStamp),e.pressure||.5]}
 function accept(e){if(e.pointerType==='pen'){penSeen=true;return true}if(e.pointerType==='mouse')return true;return A.cfg().finger||!penSeen}
 let eraseMode=false,erasing=null,sdrag=false,ctxErase=false;
 /* Gomme S Pen : même logique que index.html / francais.js (règle 'sour-pen', cas Samsung = pointermove buttons=1 sans pointerdown) */

@@ -14,10 +14,9 @@ const NUM=['واحد','اثنان','ثلاثة','أربعة','خمسة','ستة'
 
 /* ---------- voix (arabe standard) ---------- */
 let vAr=null;
-function findVoices(){if(!window.speechSynthesis)return;const l=speechSynthesis.getVoices().filter(v=>/^ar/i.test(v.lang));vAr=l.find(v=>v.localService)||l[0]||null}
-if(window.speechSynthesis){findVoices();speechSynthesis.addEventListener&&speechSynthesis.addEventListener('voiceschanged',findVoices)}
-function say(t,rate){if(!window.speechSynthesis)return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='ar';if(vAr)u.voice=vAr;u.rate=rate||.8;speechSynthesis.speak(u)}
-const hush=()=>{if(window.speechSynthesis)speechSynthesis.cancel()};
+function findVoices(){vAr=window.VOIX?VOIX.get('ar'):null}
+function say(t,rate,done){window.VOIX&&VOIX.say(t,'ar',{rate:rate||.8,onend:done})}
+const hush=()=>{window.VOIX&&VOIX.stop()};
 
 /* ---------- le personnage ---------- */
 const NEUTRAL={l_sa:8,l_ea:6,l_fw:0,r_sa:8,r_ea:6,r_fw:0,l_hip:0,l_ext:0,l_lift:0,l_fa:0,r_hip:0,r_ext:0,r_lift:0,r_fa:0,tl:0,tx:0,by:0,ht:0,sh:0,br:0,hc:0,wr:0,sm:1,wk:0};
@@ -127,7 +126,7 @@ function make(c){
 <section class="view" id="${id('face')}"><div class="${p}c"><div class="cz-big">Comment vas-tu aujourd'hui ?</div><div class="cz-ar" lang="ar">كَيْفَ حَالُكِ اليَوْم؟</div>
  <div class="cz-row cz-faces"><button data-f="g">😀</button><button data-f="m">😐</button><button data-f="b">😟</button></div></div></section>
 <section class="view" id="${id('mv')}"><div class="${p}c"><div class="czbox" id="${id('box')}"></div>
- <div class="cz-big" id="${id('cap')}"></div><div class="cz-count" id="${id('cnt')}"></div><div class="cz-pic" id="${id('item')}" style="font-size:54px"></div></div>
+ <div class="cz-big" id="${id('cap')}"></div><div class="cz-count" id="${id('cnt')}"></div><div class="cz-pic" id="${id('item')}" style="font-size:54px"></div><div id="${id('aide')}"></div></div>
  <div class="cz-row"><button class="big cz-stop" id="${id('stop')}">✋ STOP · Je me repose</button></div></section>
 <section class="view" id="${id('rest')}"><div class="${p}c"><div class="cz-big" id="${id('rt')}">Repos</div><div class="cz-ar" id="${id('rar')}" lang="ar">اِرْتَاحِي</div><div class="cz-breath" id="${id('br')}"></div>
  <div class="cz-row"><button class="big primary" id="${id('rgo')}">▶ Continuer</button><button class="big ghost" id="${id('rend')}">🏁 Terminer</button></div></div></section>
@@ -141,7 +140,7 @@ function make(c){
  <p style="font-size:16px">Variantes plus difficiles et progression automatique : non activées (aucune progression sans ton accord). Les rappels de prudence sont des rappels généraux : à faire valider par le médecin.</p>
  ${c.kine?`<p id="${id('kfaces')}"></p>`:''}
  <div class="tools"><button class="big ghost" id="${id('kpre')}">Revoir l'écran de précaution</button></div></div>`);
- const paintK=()=>{const x=prog.days.length;$(id('ktxt')).textContent='Jours faits : '+x+' · voix arabe : '+(vAr?'trouvée ('+vAr.name+')':'NON trouvée, à installer dans les réglages Google de la tablette');
+ const paintK=()=>{const x=prog.days.length;$(id('ktxt')).textContent='Jours faits : '+x+' · voix arabe : '+(vAr?'trouvée ('+vAr.name+')':'pas sur la tablette (voix en ligne Google utilisée, voir Réglages, Voix)');
   $(id('kreps')).value=String(prog.opts.reps);$(id('krest')).value=String(prog.opts.rest);
   if(c.kine){const f=Object.entries(prog.faces).slice(-14).map(([d,v])=>d.slice(5)+' '+({g:'😀',m:'😐',b:'😟'}[v]||'')).join(' · ');$(id('kfaces')).textContent='Visage du jour (14 derniers, local à la tablette) : '+(f||'aucun')}};
  $(id('kreps')).addEventListener('change',()=>{prog.opts.reps=+$(id('kreps')).value;save()});
@@ -178,6 +177,7 @@ function make(c){
  function start(k,sh,from){circ=k;short=!!sh;steps=(short?k.short:k.steps).slice();si=from||0;gentle=false;
   prog.resume={date:today(),c:k.id,short,i:si};save();
   if(!prog.pre){go.after=()=>remind();preScreen();return}remind()}
+ function showAide(m){const a=$(id('aide'));if(!a||!window.AIDE)return;const GL=window.GL||{fr2en:{}};a.innerHTML=AIDE.html({tr:AIDE.lat(m.ar),en:GL.fr2en[m.fr]||'',ar:m.ar})}
  function begin(){if(gentle){steps=steps.filter(s=>MV[s]&&MV[s].easy!==0).slice(0,Math.min(4,steps.length))}
   runStep()}
  /* ----- boucle d'animation ----- */
@@ -187,7 +187,7 @@ function make(c){
   prog.resume={date:today(),c:circ.id,short,i:si};save();
   mountChar($(id('box')));setScene(m.scene,m.item);showHalo(m.zone,true);cz.halo.classList.add('cz-halo-pulse');
   slow=slowF();reps=gentle?Math.min(4,prog.opts.reps):prog.opts.reps;if(m.hold)reps=1;
-  $(id('cap')).textContent=m.fr;$(id('cnt')).textContent='';$(id('item')).textContent=(m.mat||'');
+  $(id('cap')).textContent=m.fr;showAide(m);$(id('cnt')).textContent='';$(id('item')).textContent=(m.mat||'');
   stopped=false;mode='demo';t0=performance.now();lastCycle=-1;A.title(c.title+' '+(si+1)+' / '+steps.length);A.show(id('mv'));
   say(m.ar+'. اُنْظُرِي إِلَيَّ',.75);tick()}
  function tick(){const m=MV[steps[si]],now=performance.now(),el=now-t0,cycle=m.kf.length*m.d*slow*1000;
