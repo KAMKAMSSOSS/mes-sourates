@@ -1,6 +1,7 @@
 /* Sauvegarde globale (v1.5.0) : exporter / importer toute la progression dans Réglages. Aucune clé, aucun code d'accès n'est exporté. */
 (()=>{
 const $=id=>document.getElementById(id);
+// La liste exclut le solde et le masque locaux (argent-dernier, argent-masque).
 const KEYS=['sour-prog','sour-cfg','sour-pen','sour-fav','sour-last','fr-prog','en-prog','en-cfg','ar-prog','ar-cfg','sport-prog','kine-prog','sour-voix','sour-aide','sour-zoom'];
 const strip=(k,v)=>{if(v&&typeof v==='object'&&!Array.isArray(v)){const o=Object.assign({},v);delete o.key;delete o.apiKey;return o}return v};
 const v=$('v-set');if(!v)return;

@@ -110,6 +110,16 @@ button:disabled{opacity:.45}
 .lock .keys{display:grid;grid-template-columns:repeat(3,96px);gap:14px}
 .lock .keys button{height:84px;font:inherit;font-size:34px;font-weight:700;border-radius:20px;border:2px solid var(--line);background:var(--paper);color:var(--ink)}
 .lock .err{color:var(--bad);min-height:30px}
+#argent-ecran { overflow-wrap: anywhere; }
+#argent-total { font-size: 2.8em; font-weight: 700; line-height: 1.15; margin: .35em 0; }
+#argent-total[data-signe="positif"] { color: var(--ok); }
+#argent-total[data-signe="negatif"] { color: var(--bad); }
+#argent-consentement { background: #ffe2ac; color: #5d3000; border-radius: 14px; padding: .6em .8em; }
+#argent-comptes { padding: 0; list-style: none; }
+#argent-comptes li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .25em .8em; padding: .55em 0; border-bottom: 1px solid var(--line); }
+#argent-actions { display: flex; flex-wrap: wrap; gap: .55em; }
+#argent-actions button { max-width: 100%; padding: .45em .7em; }
+#argent-actions button:disabled { opacity: .7; cursor: default; }
 </style>
 </head>
 <body>
@@ -130,6 +140,7 @@ button:disabled{opacity:.45}
       <button class="card" id="go-ar"><span class="ico">🌙</span><span class="fr">Apprentissage de l'arabe</span><span class="meta">Lettres, mots et phrases, une séance par jour</span></button>
       <button class="card" id="go-sp"><span class="ico">🧘‍♀️</span><span class="fr">Bouger chaque jour</span><span class="meta">Mouvements doux avec un guide, assise ou debout</span></button>
       <button class="card" id="go-ki"><span class="ico">🌿</span><span class="fr">Kiné douce</span><span class="meta">Exercices lents pour les jambes, le dos et les bras</span></button>
+      <button class="card" type="button" id="argent-carte" hidden><span class="ico" aria-hidden="true">💶</span><span class="fr">Argent</span><span class="meta">Voir le solde des comptes</span></button>
     </div>
     <p class="ver">Version <span id="ver"></span> · <button class="ghost" id="opset" style="font:inherit;font-size:15px;border-radius:10px;padding:6px 12px">Réglages</button></p>
   </section>
@@ -217,13 +228,29 @@ button:disabled{opacity:.45}
     </div>
     <div class="msg" id="setmsg"></div>
   </section>
+  <section class="view" id="argent-ecran" aria-label="Argent">
+    <button class="big ghost" type="button" id="argent-retour">← Retour</button>
+    <p id="argent-hors-ligne" hidden>PC éteint ou hors ligne</p>
+    <p id="argent-consentement" role="status" hidden></p>
+    <p id="argent-ancien" hidden>Dernier solde connu</p>
+    <p id="argent-vide" hidden></p>
+    <p id="argent-total" aria-label="Solde total" hidden></p>
+    <p id="argent-maj"></p>
+    <ul id="argent-comptes" aria-label="Soldes des comptes"></ul>
+    <div id="argent-actions">
+      <button class="big primary" type="button" id="argent-rafraichir" aria-live="polite">Rafraîchir</button>
+      <button class="big ghost" type="button" id="argent-lire">🔊 Lire le solde</button>
+      <button class="big ghost" type="button" id="argent-masquer">👁 Masquer les montants</button>
+    </div>
+    <p id="argent-message" role="status"></p>
+  </section>
 </main>
 
 <script src="coran-data.js"></script>
 <script src="coran-audio.js"></script>
 <script>
 {
-const VERSION='1.7.1';
+const VERSION='1.8.0';
 const SURAHS=window.CORAN||[];
 const BRAVO=['Bravo, c\'est parfait ! 🌟','Magnifique, tout est juste !','Machallah, très bien écrit !','Excellent, continuez comme ça !','Parfait, qu\'Allah vous facilite !'];
 const COURAGE=['Presque ! Regardez les mots en couleur et réessayez.','Très bon effort. Encore un petit essai ?','Vous avancez bien. On recommence ce verset ?','Pas de souci, on apprend en recommençant.'];
@@ -583,6 +610,7 @@ fetch('index.html?v='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{
 <script src="kine.js"></script>
 <script src="confort.js"></script>
 <script src="voix.js"></script>
+<script src="argent.js"></script>
 <script src="aide.js"></script>
 <script src="aide-gloses.js"></script>
 <script src="sauvegarde.js"></script>
