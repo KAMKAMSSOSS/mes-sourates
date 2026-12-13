@@ -43,5 +43,5 @@ const surahItems=(n,len)=>Array.from({length:len},(_,i)=>[n,i]);
 const dlSurah=(n,len,cb)=>dl(surahItems(n,len),cb);
 function dlAll(cb){const S=window.CORAN||[];const it=[];for(const s of S)for(let i=0;i<s.v.length;i++)it.push([s.n,i]);return dl(it,cb)}
 async function clear(){if(hasCache())await caches.delete(CN)}
-window.CA={play,stop,playing,stats,dlSurah,dlAll,cancel,clear,supported:hasCache};
+window.CA={dl,play,stop,playing,stats,dlSurah,dlAll,cancel,clear,supported:hasCache};
 })();
