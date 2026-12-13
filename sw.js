@@ -1,4 +1,4 @@
-const C='sourates-v2.0.1';
+const C='sourates-v2.0.2';
 const SHELL=['./','index.html','manifest.webmanifest','icon-192.png','icon-512.png','socle.js','francais.js','coran-data.js','coran-audio.js','coran-nav.js','anglais-data.js','anglais.js','arabe.js','corps.js','sport.js','kine.js','sauvegarde.js','voix.js','argent.js','audios.js','confort.js','aide.js','aide-gloses.js','apps-foi.js','apps-vie.js'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>Promise.all(SHELL.map(u=>fetch(u,{cache:'reload'}).then(r=>{if(r.ok)return c.put(u,r)}).catch(()=>{})))));self.skipWaiting()});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k.startsWith('sourates-')&&k!==C).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});

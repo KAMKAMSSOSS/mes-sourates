@@ -153,6 +153,34 @@ button:disabled{opacity:.45}
 .feuille{background:var(--bg);border-radius:26px;padding:20px;width:100%;max-width:640px;max-height:90vh;overflow:auto;font-size:24px}
 .feuille .big{flex:1 1 220px}
 #retour-fab{position:fixed;left:max(14px,env(safe-area-inset-left));bottom:max(18px,env(safe-area-inset-bottom));z-index:6;min-width:170px;min-height:84px;border-radius:42px;border:3px solid #fff;background:var(--lapis);color:#fff;font:inherit;font-size:28px;font-weight:700;box-shadow:0 6px 18px rgba(0,0,0,.35);cursor:pointer}
+/* ---- v2.0.2 : accueil rangeable (favoris, menu, étoile), bulle d'annulation ---- */
+.hgrille{display:grid;grid-template-columns:repeat(var(--cols,3),minmax(0,1fr));gap:12px;min-height:60px}
+.hvide{grid-column:1/-1;margin:0;padding:18px;border:3px dashed var(--line);border-radius:20px;color:var(--soft);text-align:center}
+.htile{position:relative;display:flex;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.htile button{font:inherit;color:inherit;cursor:pointer}
+.ht-ouvrir{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-height:170px;padding:52px 8px 14px;background:var(--paper);border:2px solid var(--line);border-radius:22px;box-shadow:0 2px 0 var(--line)}
+.ht-ouvrir .ico{font-size:54px;line-height:1.1}
+.ht-ouvrir .fr{font-size:21px;font-weight:700;line-height:1.2;color:var(--lapis2);text-align:center;overflow-wrap:break-word;hyphens:auto}
+.coin{position:absolute;top:4px;width:48px;height:48px;min-width:0;padding:0;border:0;border-radius:50%;background:transparent;font-size:30px!important;line-height:1;cursor:pointer}
+.ht-menu{left:4px;font-weight:700;color:var(--ink)}
+.ht-etoile{right:4px;color:var(--soft)}
+.ht-etoile.on{color:var(--gold)}
+.htile.vide{opacity:.3}
+.htile.fantome{position:fixed;z-index:9;pointer-events:none;transform:scale(1.06);filter:drop-shadow(0 10px 16px rgba(0,0,0,.35))}
+.reprendre{width:100%;margin-bottom:6px}
+.houtils{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+.houtils button,.bpuces button{font:inherit;font-size:18px;min-height:56px;padding:6px 14px;border-radius:28px;border:2px solid var(--line);background:var(--paper);color:var(--ink);cursor:pointer}
+.houtils button{flex:1 1 200px}
+.bpuces{display:flex;gap:8px;flex-wrap:wrap}
+.bpuces button.on{background:var(--lapis);border-color:var(--lapis);color:#fff}
+.btile{position:relative}
+.btile .coin{width:40px;height:40px;font-size:26px!important;top:2px;right:2px}
+#etoile-tete{order:9;font-size:32px!important;line-height:1;min-width:56px;padding:4px 10px}
+#etoile-tete.on{color:#ffd76a;border-color:#ffd76a}
+#bulle{position:fixed;left:50%;transform:translateX(-50%);bottom:122px;z-index:10;width:min(94vw,560px);display:flex;align-items:center;gap:12px;background:#1d1b16;color:#fff;border-radius:18px;padding:12px 16px;box-shadow:0 8px 22px rgba(0,0,0,.35)}
+#bulle span{flex:1}
+#bulle button{font:inherit;font-weight:700;min-height:56px;padding:6px 16px;border-radius:14px;border:0;background:#ffd76a;color:#1d1b16;cursor:pointer}
+@media(max-width:500px){.ht-ouvrir .fr{font-size:17px}.hgrille{gap:8px}header{gap:6px;padding-inline:10px}header h1{font-size:19px}header button{padding:6px 9px}}
 </style>
 </head>
 <body>
@@ -163,10 +191,10 @@ button:disabled{opacity:.45}
 </header>
 <main>
   <!-- ACCUEIL : uniquement les favoris (tuiles) -->
-  <section class="view on appvue" id="v-home">
+  <section class="view on" id="v-home">
     <h2>Assalamou alaykoum</h2>
     <p class="lead">Que voulez-vous faire aujourd'hui ?</p>
-    <div class="cards subj" id="tuiles"></div>
+    <div id="tuiles"></div>
     <p class="lead" id="tuiles-vide" hidden>Aucune appli sur l'accueil pour le moment : ouvrez la Bibliothèque pour en installer.</p>
     <div class="tools" style="margin-top:18px">
       <button class="big primary" id="go-biblio" type="button">📚 Bibliothèque</button>
@@ -199,7 +227,9 @@ button:disabled{opacity:.45}
     <h2>❓ Aide</h2>
     <p class="lead">Voici comment utiliser l'application.</p>
     <div class="cards">
-      <div class="card"><span class="fr">Les grosses tuiles</span><span class="meta">Ce sont vos applis préférées. Touchez une tuile pour l'ouvrir. Le bouton « Accueil » en haut revient ici.</span></div>
+      <div class="card"><span class="fr">Les grosses tuiles</span><span class="meta">Touchez une appli pour l'ouvrir. Maintenez le doigt dessus puis faites-la glisser pour la déplacer.</span></div>
+      <div class="card"><span class="fr">L'étoile ☆ et les trois points ⋮</span><span class="meta">☆ met l'appli dans les favoris. ⋮ permet de la retirer ou de la désinstaller. « Annuler » répare une erreur.</span></div>
+      <div class="card"><span class="fr">Revenir en arrière ←</span><span class="meta">Le bouton « Retour » en bas, ou le bouton retour de la tablette.</span></div>
       <div class="card"><span class="fr">Le micro vert 🎤</span><span class="meta">En bas de l'accueil, il enregistre un message vocal. Retrouvez tous les messages dans « Mes audios ».</span></div>
       <div class="card"><span class="fr">La Bibliothèque 📚</span><span class="meta">Toutes les applis existent ici. « Installer » ajoute une appli sur l'accueil, « Désinstaller » la retire sans rien effacer.</span></div>
       <div class="card"><span class="fr">🔊 Répéter</span><span class="meta">Dans chaque appli, ce bouton répète la consigne à voix haute.</span></div>
@@ -312,7 +342,7 @@ button:disabled{opacity:.45}
 <script src="coran-audio.js"></script>
 <script>
 {
-const VERSION='2.0.1';
+const VERSION='2.0.2';
 const SURAHS=window.CORAN||[];
 const BRAVO=['Bravo, c\'est parfait ! 🌟','Magnifique, tout est juste !','Machallah, très bien écrit !','Excellent, continuez comme ça !','Parfait, qu\'Allah vous facilite !'];
 const COURAGE=['Presque ! Regardez les mots en couleur et réessayez.','Très bon effort. Encore un petit essai ?','Vous avancez bien. On recommence ce verset ?','Pas de souci, on apprend en recommençant.'];
