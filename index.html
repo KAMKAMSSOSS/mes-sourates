@@ -212,7 +212,7 @@ button:disabled{opacity:.45}
       <button class="card" id="go-ki" type="button">Kiné</button>
       <button class="card" id="argent-carte" type="button">Argent</button>
     </div>
-    <p class="ver">Version <span id="ver"></span> · <button class="ghost" id="opset" style="font:inherit;font-size:15px;border-radius:10px;padding:6px 12px">Réglages</button></p>
+    <p class="ver">Version <span id="ver"></span> · <button class="ghost" id="opset" style="font:inherit;font-size:15px;border-radius:10px;padding:6px 12px">Réglages</button> <button class="ghost" id="opsuivi" style="font:inherit;font-size:15px;border-radius:10px;padding:6px 12px">📈 Progression</button></p>
   </section>
 
   <!-- BIBLIOTHÈQUE : toutes les applis, installer / désinstaller / favori -->
@@ -343,7 +343,7 @@ button:disabled{opacity:.45}
 <script src="coran-audio.js"></script>
 <script>
 {
-const VERSION='2.0.5';
+const VERSION='2.0.6';
 const SURAHS=window.CORAN||[];
 const BRAVO=['Bravo, c\'est parfait ! 🌟','Magnifique, tout est juste !','Machallah, très bien écrit !','Excellent, continuez comme ça !','Parfait, qu\'Allah vous facilite !'];
 const COURAGE=['Presque ! Regardez les mots en couleur et réessayez.','Très bon effort. Encore un petit essai ?','Vous avancez bien. On recommence ce verset ?','Pas de souci, on apprend en recommençant.'];
@@ -578,6 +578,7 @@ $('check').addEventListener('click',async()=>{
   if(!res){selfCheck();return}
   renderVerse(res);
   const nb={ok:0,mid:0,bad:0,miss:0};res.words.forEach(w=>nb[w]++);
+  window.SOURATES?.services.stats('verif','coran',nb.ok,S.n+':'+(mode==='all'?'tout':vi+1)+':'+(res.perfect?'juste':'faux '+nb.bad+' oubli '+nb.miss)+':'+mode+':'+tries);
   const read=`<small>Vérification n° ${tries}. Vous pouvez corriger avec la gomme puis revérifier autant de fois que vous voulez.<br>L'appli a lu : <span class="ar">${esc(res.read)||'—'}</span></small>`;
   if(res.perfect){
     mark(S.n,mode==='all'?'all':vi,mode==='copy'?'copy':'mem');
@@ -714,5 +715,6 @@ fetch('index.html?v='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{
 <script src="tajwid-data.js"></script>
 <script src="tajwid.js"></script>
 <script src="horsligne.js"></script>
+<script src="suivi.js"></script>
 </body>
 </html>

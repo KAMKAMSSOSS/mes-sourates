@@ -102,8 +102,7 @@ async function gemini(app, parts, json) {
 }
 function stats(type, app, n, ref) {
   const ev = { t: Date.now(), appareil: LS.get('sour-appareil', null) || (() => { const x = 'a' + Math.random().toString(36).slice(2, 10); LS.set('sour-appareil', x); return x })(), app: app || '', type, n: n || 0, ref: ref || '' };
-  const log = LS.get('sour-suivi', []); log.push(ev); if (log.length > 200) log.splice(0, log.length - 200); LS.set('sour-suivi', log);
-  try { fetch('/suivi/evenements', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify([ev]) }).catch(() => {}) } catch (e) {}
+  const log = LS.get('sour-suivi', []); log.push(ev); if (log.length > 2000) log.splice(0, log.length - 2000); LS.set('sour-suivi', log);
 }
 async function reglages() {
   try {
