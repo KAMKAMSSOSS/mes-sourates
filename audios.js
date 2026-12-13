@@ -44,16 +44,23 @@ const enlever=id=>op('readwrite',s=>s.delete(id));
 const MICRO='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5.3-3a5.3 5.3 0 0 1-10.6 0H5a7 7 0 0 0 6 6.9V21h2v-3.1a7 7 0 0 0 6-6.9z"/></svg>';
 const fab=el('button',{type:'button',id:'au-fab',innerHTML:MICRO});fab.setAttribute('aria-label','Enregistrer un message vocal');
 home.append(fab);
-const carte=el('button',{type:'button',className:'card',id:'au-carte-accueil'});
-carte.innerHTML='<span class="ico" aria-hidden="true">🎧</span><span class="fr">Mes audios</span><span class="meta">Réécouter mes messages et lire leur texte</span>';
-home.querySelector('.cards')?.append(carte);
+if(window.SOURATES){
+ window.SOURATES.register({id:'audios',numero:6,nom:{fr:'Mes audios',ar:'تسجيلاتي'},icone:'🎧',categorie:'famille',
+  consigne:'Touchez le gros bouton vert avec le micro, en bas de l\u2019accueil, pour enregistrer un message. Retrouvez tous vos messages ici : écoutez-les, lisez leur texte, partagez-les ou supprimez-les.',
+  consigneAr:'المسِ الزرّ الأخضر الكبير الذي فيه الميكروفون في أسفل الصفحة لتسجيل رسالة. تجد كل رسائلك هنا: استمع إليها واقرأ نصّها.',
+  meta:'Messages vocaux et leur texte',stockage:['sour-audios'],vueId:'v-audios',ouvrir(){ouvrir()}});
+}else{
+ const carte=el('button',{type:'button',className:'card',id:'au-carte-accueil'});
+ carte.innerHTML='<span class="ico" aria-hidden="true">🎧</span><span class="fr">Mes audios</span><span class="meta">Réécouter mes messages et lire leur texte</span>';
+ home.querySelector('.cards')?.append(carte);
+ carte.onclick=ouvrir;
+}
 const liste=el('div',{id:'au-liste'}),info=el('p',{id:'au-info'});info.setAttribute('role','status');
 const page=el('section',{className:'view',id:'v-audios'},info,liste);
 main.append(page);
 const dire=t=>{info.textContent=t};
 
 function ouvrir(){window.APP.title('Mes audios');window.APP.show('v-audios');dire('');peindre().then(rattraper)}
-carte.onclick=ouvrir;
 
 /* ---------- enregistrement ---------- */
 let rec=null;
