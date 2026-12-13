@@ -85,7 +85,7 @@ function appVisible() {
   const l = v.match(/^(fr|en|ar)(-.+)?$/); if (l) return { fr: 'francais', en: 'anglais', ar: 'arabe' }[l[1]];
   if (v.startsWith('sp-')) return 'bouger';
   if (v.startsWith('ki-')) return 'kine';
-  return { 'v-audios': 'audios', 'argent-ecran': 'argent', 'v-epaule': 'epaule' }[v] || null;
+  return { 'v-audios': 'audios', 'argent-ecran': 'argent', 'v-epaule': 'epaule', 'v-admin': 'admin' }[v] || null;
 }
 let courante = null, depuisQuand = 0;
 function noter(app) {
