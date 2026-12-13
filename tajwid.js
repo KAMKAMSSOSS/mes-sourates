@@ -122,7 +122,7 @@ function accueil(vue, voix) {
   (window.TAJWID_COURS || []).forEach(cours => {
     corps.append(el('h3', { className: 'bcat', textContent: cours.titre + ' · ' + cours.date }));
     if (cours.pdf) {
-      const p = el('button', { type: 'button', className: 'card tj-pdf' }, el('span', { className: 'ico', textContent: '📄' }), el('span', { className: 'fr', textContent: 'Le cours en PDF' }));
+      const p = el('button', { type: 'button', className: 'card tj-pdf' }, el('span', { className: 'ico', textContent: '📄' }), el('span', { className: 'fr', textContent: cours.pdf.nom || 'Le cours en PDF' }));
       p.addEventListener('click', () => document_(vue, cours));
       corps.append(el('div', { className: 'cards subj' }, p));
     }
