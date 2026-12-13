@@ -436,6 +436,7 @@ function retour() {
 }
 /* ce qui est ouvert par-dessus l'écran se ferme en premier */
 function fermerDessus() {
+  if (window.EPAULE?.actif()) { dire('Pour sortir, touchez « ✖ Quitter » en haut'); return true }
   if (glisse) { glisse.poser(); return true }
   const micro = document.querySelector('#micro-voile button'); if (micro) { micro.click(); return true }
   if (byId('au-rec')) { dire('Touchez « Envoyer » ou « Annuler »'); return true }

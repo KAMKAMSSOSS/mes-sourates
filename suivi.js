@@ -85,7 +85,7 @@ function appVisible() {
   const l = v.match(/^(fr|en|ar)(-.+)?$/); if (l) return { fr: 'francais', en: 'anglais', ar: 'arabe' }[l[1]];
   if (v.startsWith('sp-')) return 'bouger';
   if (v.startsWith('ki-')) return 'kine';
-  return { 'v-audios': 'audios', 'argent-ecran': 'argent' }[v] || null;
+  return { 'v-audios': 'audios', 'argent-ecran': 'argent', 'v-epaule': 'epaule' }[v] || null;
 }
 let courante = null, depuisQuand = 0;
 function noter(app) {
@@ -96,7 +96,7 @@ let erreurs = 0;
 addEventListener('error', e => { const app = appVisible(); if (app !== 'argent' && erreurs++ < 10) S.services.stats('erreur', app || 'accueil', 1, String(e.message || '').slice(0, 100)) });
 
 /* ---------- écran ---------- */
-const nomApp = id => S.apps().find(a => a.id === id)?.nom.fr || ({ accueil: 'Accueil', bibliotheque: 'Bibliothèque' })[id] || id;
+const nomApp = id => S.apps().find(a => a.id === id)?.nom.fr || ({ accueil: 'Accueil', bibliotheque: 'Bibliothèque', epaule: 'Sur l’épaule' })[id] || id;
 const jour = t => { const d = new Date(t); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0') };
 const joli = k => new Date(k + 'T12:00').toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' });
 const duree = s => s < 60 ? Math.round(s) + ' s' : s < 3600 ? Math.round(s / 60) + ' min' : Math.floor(s / 3600) + ' h ' + String(Math.round(s % 3600 / 60)).padStart(2, '0');
@@ -128,13 +128,14 @@ function peindre() {
   const inst = liste.map(a => a.instantane || {});
   const somme = f => inst.reduce((n, i) => n + (f(i) || 0), 0);
   const jours = {}, apps = {};
-  let total = 0, justes = 0, verifs = 0;
+  let total = 0, justes = 0, verifs = 0, reussis = 0, manques = 0;
   const rates = {}, erreursVues = {}, brefs = {};
   ev.forEach(e => {
     const j = jours[jour(e.t)] || (jours[jour(e.t)] = { s: 0, o: 0 });
     const a = apps[e.app] || (apps[e.app] = { s: 0, o: 0 });
     if (e.type === 'ouvre' && e.app !== 'accueil') { j.o++; a.o++ }
     if (e.type === 'duree') { j.s += e.n; a.s += e.n; total += e.n; if (e.n < 15) brefs[e.app] = (brefs[e.app] || 0) + 1 }
+    if (e.type === 'epaule') { if (e.n) reussis++; else manques++ }
     if (e.type === 'verif') { verifs++; const [s, v, res] = String(e.ref).split(':'); if (res === 'juste') justes++; else rates[s + ':' + v] = (rates[s + ':' + v] || 0) + 1 }
     if (e.type === 'erreur') erreursVues[e.app + ' : ' + e.ref] = (erreursVues[e.app + ' : ' + e.ref] || 0) + 1;
   });
@@ -162,7 +163,7 @@ function peindre() {
     tuile(somme(i => i.coran?.memoire), 'versets de mémoire'), tuile(somme(i => i.coran?.copies), 'versets recopiés'),
     tuile(verifs ? Math.round(100 * justes / verifs) + ' %' : '—', 'écritures justes (' + verifs + ')'), tuile(somme(i => i.francais?.activites), 'activités de français'),
     tuile(somme(i => i.anglais?.acquis), 'mots anglais acquis'), tuile(somme(i => i.arabe?.acquis), 'éléments arabes acquis'),
-    tuile(somme(i => i.bouger?.jours) + somme(i => i.kine?.jours), 'jours de mouvements'), tuile(somme(i => i.tajwid?.chapitres), 'leçons de tajwîd ouvertes')));
+    tuile(somme(i => i.bouger?.jours) + somme(i => i.kine?.jours), 'jours de mouvements'), tuile(somme(i => i.tajwid?.chapitres), 'leçons de tajwîd ouvertes'), tuile('✅ ' + reussis + '  ❌ ' + manques, 'Sur l’épaule')));
   zone.push(barres('Jour après jour (14 jours)', quatorze.filter(k => jours[k]).map(k => [joli(k), jours[k].s || 1, duree(jours[k].s) + ' · ' + jours[k].o + ' ouv.']), 'Rien encore.'));
   zone.push(barres('Par application', Object.entries(apps).filter(([a, x]) => a && a !== 'accueil' && (x.s || x.o)).sort((a, b) => b[1].s - a[1].s).map(([a, x]) => [nomApp(a), x.s || 1, duree(x.s) + ' · ' + x.o + ' ouv.']), 'Rien encore.'));
   if (choix === 'tous' && donnees.length > 1) zone.push(barres('Par appareil', donnees.map(a => { const s = (a.evenements || []).reduce((n, e) => n + (e.type === 'duree' ? e.n : 0), 0); return [a.nom, s || 1, duree(s)] }), ''));
