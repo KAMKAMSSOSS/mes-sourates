@@ -25,6 +25,7 @@ if (!state || state.v !== 1 || !Array.isArray(state.installees) || !Array.isArra
   state = { v: 1, installees: [...DEF8], favoris: [...DEF8] };
   LS.set('sour-apps', state); // migration additive : aucune clé existante touchée
 }
+if (!Array.isArray(state.etoiles)) state.etoiles = []; // favoris étoilés ; 'favoris' = sur l'accueil, dans l'ordre affiché
 const save = () => LS.set('sour-apps', state);
 
 /* ---------- registre ---------- */
@@ -39,29 +40,37 @@ function register(app) {
 const apps = () => [...REG.values()];
 function etat(id) {
   const a = REG.get(id);
-  if (!a) return { installe: false, favori: false };
+  if (!a) return { installe: false, favori: false, etoile: false };
   const inst = state.installees.includes(id);
-  return { installe: inst, favori: inst && state.favoris.includes(id) };
+  const acc = inst && state.favoris.includes(id);
+  return { installe: inst, favori: acc, etoile: acc && state.etoiles.includes(id) };
 }
 async function installer(id) {
   if (!REG.has(id)) return false;
   if (!state.installees.includes(id)) { state.installees.push(id); save(); }
-  peindreAccueil(); peindreBiblio();
+  repeindre();
   return true;
 }
 async function desinstaller(id) {
   // ne supprime JAMAIS les données de l'appli : seulement l'état d'installation
   state.installees = state.installees.filter(x => x !== id);
   state.favoris = state.favoris.filter(x => x !== id);
-  save(); peindreAccueil(); peindreBiblio();
+  state.etoiles = state.etoiles.filter(x => x !== id);
+  save(); repeindre();
   return true;
 }
 function favori(id, on) {
   on = on !== false;
   if (on && !state.installees.includes(id)) state.installees.push(id);
   if (on) { if (!state.favoris.includes(id)) state.favoris.push(id) }
-  else state.favoris = state.favoris.filter(x => x !== id);
-  save(); peindreAccueil(); peindreBiblio();
+  else { state.favoris = state.favoris.filter(x => x !== id); state.etoiles = state.etoiles.filter(x => x !== id) }
+  save(); repeindre();
+  return etat(id);
+}
+function etoile(id, on) {
+  if (on) { favori(id, true); if (!state.etoiles.includes(id)) state.etoiles.push(id) }
+  else state.etoiles = state.etoiles.filter(x => x !== id);
+  save(); repeindre();
   return etat(id);
 }
 
@@ -193,23 +202,45 @@ function ouvrir(id) {
   LS.set('sour-etat', { app: id, t: Date.now() });
 }
 
-/* ---------- accueil ---------- */
-function tuiles() {
-  return state.favoris.map(id => REG.get(id)).filter(a => a && !a.transversal && state.installees.includes(a.id));
+/* ---------- accueil : Favoris puis Mes applis, rangeables ---------- */
+const nomDe = id => REG.get(id)?.nom.fr || id;
+const bouton = (action, txt, cls, label) => { const b = el('button', { type: 'button', className: cls || '', textContent: txt }); b.setAttribute('data-action', action); if (label) b.setAttribute('aria-label', label); return b };
+const colonnes = () => LS.get('sour-taille', innerWidth < 600 ? 2 : 3);
+const surAccueil = () => state.favoris.filter(id => REG.has(id) && !REG.get(id).transversal && state.installees.includes(id));
+function tuile(id) {
+  const a = REG.get(id), e = etat(id);
+  const t = el('div', { className: 'htile' });
+  t.setAttribute('data-tuile', id);
+  const ouvre = bouton('ouvrir', '', 'ht-ouvrir');
+  ouvre.append(el('span', { className: 'ico', textContent: a.icone || '📦' }), el('span', { className: 'fr', textContent: a.nom.fr }));
+  t.append(ouvre,
+    bouton('gerer', '⋮', 'coin ht-menu', 'Gérer ' + a.nom.fr),
+    bouton('etoile', e.etoile ? '★' : '☆', 'coin ht-etoile' + (e.etoile ? ' on' : ''), (e.etoile ? 'Retirer des favoris : ' : 'Mettre en favori : ') + a.nom.fr));
+  return t;
 }
 function peindreAccueil() {
-  const c = byId('tuiles'); if (!c) return;
-  const l = tuiles();
-  c.replaceChildren(...l.map(a => {
-    const t = el('button', { type: 'button', className: 'card', textContent: '' });
-    t.setAttribute('data-tuile', a.id);
-    t.append(el('span', { className: 'ico', textContent: a.icone || '📦', 'aria-hidden': 'true' }),
-      el('span', { className: 'fr', textContent: a.nom.fr }),
-      el('span', { className: 'meta', textContent: a.meta || '' }));
-    t.addEventListener('click', () => ouvrir(a.id));
-    return t;
-  }));
-  const vide = byId('tuiles-vide'); if (vide) vide.hidden = l.length > 0;
+  const c = byId('tuiles'); if (!c || glisse) return;
+  const tous = surAccueil();
+  const fav = state.etoiles.filter(id => tous.includes(id)), autres = tous.filter(id => !fav.includes(id));
+  const zone = (nom, ids, vide) => {
+    const g = el('div', { className: 'hgrille' });
+    g.setAttribute('data-zone', nom);
+    g.style.setProperty('--cols', colonnes());
+    g.append(...ids.map(tuile));
+    if (!ids.length && vide) g.append(el('p', { className: 'hvide', textContent: vide }));
+    return g;
+  };
+  const dernier = LS.get('sour-etat', {}).app;
+  const reprendre = dernier && REG.has(dernier) && !REG.get(dernier).transversal && state.installees.includes(dernier)
+    ? bouton('ouvrir', '▶ Continuer : ' + nomDe(dernier), 'big primary reprendre') : null;
+  if (reprendre) reprendre.setAttribute('data-app', dernier);
+  const verrou = LS.get('sour-verrou', false);
+  const outils = el('div', { className: 'houtils' }, bouton('taille', '🔍 Taille des dessins'), bouton('verrou', verrou ? '🔒 Rangement bloqué' : '✋ Rangement libre'));
+  c.replaceChildren(...[reprendre,
+    el('h3', { className: 'bcat', textContent: '⭐ Favoris' }), zone('etoiles', fav, 'Touchez ☆ sur une appli pour la mettre ici.'),
+    el('h3', { className: 'bcat', textContent: 'Mes applis' }), zone('autres', autres),
+    tous.length ? outils : null].filter(Boolean));
+  const vide = byId('tuiles-vide'); if (vide) vide.hidden = tous.length > 0;
 }
 function accueil() {
   peindreAccueil();
@@ -218,62 +249,154 @@ function accueil() {
   stats('ouvre', 'accueil');
 }
 
-/* ---------- bibliothèque : une seule page, 3 applis par ligne ---------- */
-let biblioY = 0;
-const bouton = (action, txt, cls) => { const b = el('button', { type: 'button', className: cls || '', textContent: txt }); b.setAttribute('data-action', action); return b };
-function peindreBiblio() {
-  const liste = byId('biblio-liste'); if (!liste) return;
-  const tous = apps().filter(a => !a.transversal).sort((x, y) => (CATS.indexOf(x.categorie) - CATS.indexOf(y.categorie)) || x.nom.fr.localeCompare(y.nom.fr, 'fr'));
-  const blocs = [];
-  CATS.forEach(cat => {
-    const l = tous.filter(a => a.categorie === cat); if (!l.length) return;
-    const grille = el('div', { className: 'bgrille' });
-    l.forEach(a => {
-      const e = etat(a.id);
-      const tuile = el('div', { className: 'btile' + (e.installe ? ' inst' : '') });
-      tuile.setAttribute('data-app', a.id);
-      const haut = bouton('gerer', '', 'btile-haut');
-      haut.append(el('span', { className: 'bico', textContent: a.icone || '📦' }), el('span', { className: 'bnom', textContent: a.nom.fr }));
-      haut.setAttribute('aria-label', a.nom.fr + ' : en savoir plus');
-      tuile.append(haut, e.installe ? bouton('ouvrir', '▶ Ouvrir', 'btile-act') : bouton('installer', '⬇ Installer', 'btile-act plein'));
-      grille.append(tuile);
-    });
-    blocs.push(el('h3', { className: 'bcat', textContent: CAT_NOM[cat] }), grille);
-  });
-  liste.replaceChildren(...blocs);
+/* ---------- maintenir puis déplacer ---------- */
+let glisse = null, finGlisse = 0;
+function appui(e) {
+  const t = e.target.closest('.htile');
+  if (!t || glisse || e.target.closest('.coin') || LS.get('sour-verrou', false) || (e.pointerType === 'mouse' && e.button !== 0)) return;
+  const x = e.clientX, y = e.clientY, pid = e.pointerId;
+  const annuler = () => { clearTimeout(minuteur); removeEventListener('pointermove', bouge); removeEventListener('pointerup', annuler); removeEventListener('pointercancel', annuler) };
+  const bouge = ev => { if (ev.pointerId === pid && Math.hypot(ev.clientX - x, ev.clientY - y) > 14) annuler() };
+  const minuteur = setTimeout(() => { annuler(); if (t.isConnected) soulever(t, x, y, pid) }, 500);
+  addEventListener('pointermove', bouge); addEventListener('pointerup', annuler); addEventListener('pointercancel', annuler);
+}
+function soulever(t, x, y, pid) {
+  const r = t.getBoundingClientRect(), ombre = t.cloneNode(true);
+  ombre.removeAttribute('data-tuile');
+  ombre.classList.add('fantome');
+  Object.assign(ombre.style, { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px' });
+  document.body.append(ombre);
+  t.classList.add('vide');
+  try { navigator.vibrate?.(40) } catch (e) {}
+  const dx = x - r.left, dy = y - r.top;
+  const bouger = ev => {
+    if (ev.pointerId !== pid) return;
+    ombre.style.left = (ev.clientX - dx) + 'px'; ombre.style.top = (ev.clientY - dy) + 'px';
+    const sous = document.elementFromPoint(ev.clientX, ev.clientY);
+    const cible = sous?.closest('.htile'), zone = sous?.closest('[data-zone]');
+    if (cible && cible !== t) { const c = cible.getBoundingClientRect(); cible[ev.clientX > c.left + c.width / 2 ? 'after' : 'before'](t) }
+    else if (!cible && zone && zone !== t.parentElement) { zone.querySelector('.hvide')?.remove(); zone.append(t) }
+    if (ev.clientY < 110) scrollBy(0, -14); else if (ev.clientY > innerHeight - 120) scrollBy(0, 14);
+  };
+  const poser = ev => {
+    if (ev && ev.pointerId !== pid) return;
+    removeEventListener('pointermove', bouger); removeEventListener('pointerup', poser); removeEventListener('pointercancel', poser);
+    ombre.remove(); t.classList.remove('vide');
+    const ordre = z => [...document.querySelectorAll('#tuiles [data-zone="' + z + '"] [data-tuile]')].map(n => n.dataset.tuile);
+    const fav = ordre('etoiles'), autres = ordre('autres');
+    state.etoiles = fav;
+    state.favoris = [...fav, ...autres, ...state.favoris.filter(id => !fav.includes(id) && !autres.includes(id))];
+    save(); glisse = null; finGlisse = Date.now(); peindreAccueil();
+  };
+  glisse = { poser };
+  addEventListener('pointermove', bouger); addEventListener('pointerup', poser); addEventListener('pointercancel', poser);
+}
+
+/* ---------- petite bulle de message, avec « Annuler » ---------- */
+let minuteurBulle = 0;
+function dire(texte, annulation) {
+  byId('bulle')?.remove();
+  const b = el('div', { id: 'bulle' }, el('span', { textContent: texte }));
+  b.setAttribute('role', 'status');
+  if (annulation) {
+    const u = el('button', { type: 'button', textContent: '↩ Annuler' });
+    u.addEventListener('click', () => { state = JSON.parse(annulation); save(); b.remove(); repeindre() });
+    b.append(u);
+  }
+  document.body.append(b);
+  clearTimeout(minuteurBulle);
+  minuteurBulle = setTimeout(() => b.remove(), annulation ? 8000 : 3000);
+}
+function repeindre() { peindreAccueil(); peindreBiblio(); peindreEtoile() }
+
+/* ---------- actions communes : accueil, bibliothèque, fiche ---------- */
+function deplacer(id, pas) {
+  const liste = state.etoiles.includes(id) ? state.etoiles : surAccueil().filter(x => !state.etoiles.includes(x));
+  const i = liste.indexOf(id), j = i + pas;
+  if (i < 0 || j < 0 || j >= liste.length) return;
+  const a = state.favoris.indexOf(liste[i]), b = state.favoris.indexOf(liste[j]);
+  if (state.etoiles.includes(id)) [state.etoiles[i], state.etoiles[j]] = [state.etoiles[j], state.etoiles[i]];
+  [state.favoris[a], state.favoris[b]] = [state.favoris[b], state.favoris[a]];
+  save(); repeindre();
+}
+function basculerEtoile(id) {
+  const avant = JSON.stringify(state), on = !etat(id).etoile;
+  etoile(id, on);
+  dire(on ? '★ ' + nomDe(id) + ' est dans les favoris' : nomDe(id) + ' n’est plus dans les favoris', avant);
 }
 function fiche(id) {
   const a = REG.get(id); if (!a) return;
   byId('bfiche')?.remove();
   const e = etat(id);
   const acts = el('div', { className: 'tools' });
-  if (e.installe) acts.append(bouton('ouvrir', '▶ Ouvrir', 'big primary'), bouton('favori', e.favori ? '★ Retirer de l\u2019accueil' : '★ Mettre sur l\u2019accueil', 'big ghost'), bouton('desinstaller', '🗑 Désinstaller', 'big ghost'));
-  else acts.append(bouton('installer', '⬇ Installer', 'big primary'));
+  if (e.installe) {
+    acts.append(bouton('ouvrir', '▶ Ouvrir', 'big primary'), bouton('etoile', e.etoile ? '★ Retirer des favoris' : '☆ Mettre en favori', 'big ghost'),
+      bouton('accueil', e.favori ? '➖ Retirer de l’accueil' : '➕ Mettre sur l’accueil', 'big ghost'));
+    if (e.favori) acts.append(bouton('avancer', '◀ Avancer', 'big ghost'), bouton('reculer', 'Reculer ▶', 'big ghost'));
+    acts.append(bouton('nom', '🔊 Écouter le nom', 'big ghost'), bouton('desinstaller', '🗑 Désinstaller', 'big ghost'));
+  } else acts.append(bouton('installer', '⬇ Installer', 'big primary'), bouton('nom', '🔊 Écouter le nom', 'big ghost'));
   acts.append(bouton('fermer', '✕ Fermer', 'big ghost'));
   const voile = el('div', { id: 'bfiche', className: 'voile' });
   const feuille = el('div', { className: 'feuille' }, el('h2', { textContent: (a.icone || '📦') + ' ' + a.nom.fr }), el('p', { textContent: a.meta || '' }),
-    el('p', { className: 'betat', textContent: !e.installe ? 'Pas encore installée' : (e.favori ? 'Installée, sur l\u2019accueil' : 'Installée, pas sur l\u2019accueil') }), acts);
+    el('p', { className: 'betat', textContent: !e.installe ? 'Pas encore installée' : (e.favori ? 'Sur l’accueil' + (e.etoile ? ', en favori' : '') : 'Installée, pas sur l’accueil') }), acts);
   feuille.setAttribute('data-app', id);
   voile.append(feuille);
-  voile.addEventListener('click', ev => { if (ev.target === voile) voile.remove(); else clicBiblio(ev) });
+  voile.addEventListener('click', ev => { if (ev.target === voile) voile.remove(); else clic2(ev) });
   document.body.append(voile);
 }
-async function clicBiblio(ev) {
+async function clic2(ev) {
+  if (Date.now() - finGlisse < 400) return;
+  const f = ev.target.closest('[data-filtre]');
+  if (f) { filtre = f.getAttribute('data-filtre'); peindreBiblio(); return }
   const b = ev.target.closest('[data-action]'); if (!b) return;
   const act = b.getAttribute('data-action');
-  const id = b.closest('[data-app]')?.getAttribute('data-app'); if (!id) return;
+  if (act === 'taille') { LS.set('sour-taille', colonnes() % 3 + 1); peindreAccueil(); return }
+  if (act === 'verrou') { LS.set('sour-verrou', !LS.get('sour-verrou', false)); peindreAccueil(); dire(LS.get('sour-verrou') ? '🔒 Les applis ne bougent plus' : '✋ Maintenez une appli pour la déplacer'); return }
+  const porteur = b.closest('[data-app],[data-tuile]');
+  const id = porteur && (porteur.getAttribute('data-app') || porteur.getAttribute('data-tuile')); if (!id) return;
   const dansFiche = !!b.closest('#bfiche');
   const fermer = () => byId('bfiche')?.remove();
+  const avant = JSON.stringify(state);
   if (act === 'gerer') fiche(id);
   else if (act === 'fermer') fermer();
   else if (act === 'ouvrir') { fermer(); ouvrir(id) }
-  else if (act === 'installer') { await installer(id); favori(id, true); if (dansFiche) fiche(id) }
-  else if (act === 'favori') { favori(id, !etat(id).favori); fiche(id) }
-  else if (act === 'desinstaller') {
-    if (b.dataset.arm) { await desinstaller(id); fiche(id); return }
-    b.dataset.arm = '1'; b.textContent = '🗑 Toucher encore (rien n\u2019est effacé)';
-    setTimeout(() => { if (b.isConnected) { delete b.dataset.arm; b.textContent = '🗑 Désinstaller' } }, 4000);
-  }
+  else if (act === 'nom') window.VOIX?.say(nomDe(id), 'fr');
+  else if (act === 'installer') { await installer(id); favori(id, true); dire(nomDe(id) + ' est sur l’accueil', avant); if (dansFiche) fiche(id) }
+  else if (act === 'etoile') { basculerEtoile(id); if (dansFiche) fiche(id) }
+  else if (act === 'accueil') { const on = !etat(id).favori; favori(id, on); dire(nomDe(id) + (on ? ' est sur l’accueil' : ' retirée de l’accueil'), avant); fermer() }
+  else if (act === 'avancer') deplacer(id, -1);
+  else if (act === 'reculer') deplacer(id, 1);
+  else if (act === 'desinstaller') { await desinstaller(id); fermer(); dire(nomDe(id) + ' désinstallée (rien n’est effacé)', avant) }
+}
+
+/* ---------- bibliothèque : une seule page, 3 applis par ligne ---------- */
+let biblioY = 0, filtre = 'tout';
+function peindreBiblio() {
+  const liste = byId('biblio-liste'); if (!liste) return;
+  const tous = apps().filter(a => !a.transversal).sort((x, y) => (CATS.indexOf(x.categorie) - CATS.indexOf(y.categorie)) || x.nom.fr.localeCompare(y.nom.fr, 'fr'));
+  const puces = el('div', { className: 'bpuces' });
+  [['tout', 'Tout'], ['etoiles', '⭐ Favoris'], ...CATS.map(c => [c, CAT_NOM[c]])].forEach(([k, nom]) => {
+    const p = el('button', { type: 'button', textContent: nom, className: filtre === k ? 'on' : '' });
+    p.setAttribute('data-filtre', k); puces.append(p);
+  });
+  const blocs = [puces];
+  CATS.forEach(cat => {
+    const l = tous.filter(a => a.categorie === cat && (filtre === 'tout' || filtre === cat || (filtre === 'etoiles' && etat(a.id).etoile))); if (!l.length) return;
+    const grille = el('div', { className: 'bgrille' });
+    l.forEach(a => {
+      const e = etat(a.id);
+      const t = el('div', { className: 'btile' + (e.installe ? ' inst' : '') });
+      t.setAttribute('data-app', a.id);
+      const haut = bouton('gerer', '', 'btile-haut', a.nom.fr + ' : en savoir plus');
+      haut.append(el('span', { className: 'bico', textContent: a.icone || '📦' }), el('span', { className: 'bnom', textContent: a.nom.fr }));
+      t.append(haut, bouton('etoile', e.etoile ? '★' : '☆', 'coin ht-etoile' + (e.etoile ? ' on' : ''), 'Favori : ' + a.nom.fr),
+        e.installe ? bouton('ouvrir', '▶ Ouvrir', 'btile-act') : bouton('installer', '⬇ Installer', 'btile-act plein'));
+      grille.append(t);
+    });
+    blocs.push(el('h3', { className: 'bcat', textContent: CAT_NOM[cat] }), grille);
+  });
+  if (blocs.length === 1) blocs.push(el('p', { className: 'lead', textContent: 'Aucun favori pour le moment : touchez ☆ sur une appli.' }));
+  liste.replaceChildren(...blocs);
 }
 function biblioOuvrir() {
   peindreBiblio();
@@ -282,7 +405,7 @@ function biblioOuvrir() {
   stats('ouvre', 'bibliotheque');
 }
 
-/* ---------- bouton Retour flottant : revient d'un écran en arrière partout ---------- */
+/* ---------- Retour : bouton flottant et bouton « retour » d'Android ---------- */
 const AVEC_DETAIL = ['coran-repeter', 'coran-indices', 'coran-sens', 'ecriture-guidee', 'invoc-moment', 'mots-maison', 'recettes-sante', 'dialogues'];
 let origine = 'accueil', detail = false, menuLangue = '';
 const vueActive = () => document.querySelector('main .view.on')?.id || 'v-home';
@@ -312,10 +435,64 @@ function retour() {
   if (corps && corps[2] !== 'home') { clic('go-' + corps[1]); return }
   quitter();
 }
-function installerRetour() {
+/* ce qui est ouvert par-dessus l'écran se ferme en premier */
+function fermerDessus() {
+  if (glisse) { glisse.poser(); return true }
+  const micro = document.querySelector('#micro-voile button'); if (micro) { micro.click(); return true }
+  if (byId('au-rec')) { dire('Touchez « Envoyer » ou « Annuler »'); return true }
+  const f = byId('bfiche'); if (f) { f.remove(); return true }
+  return false;
+}
+let minuteurSortie = 0;
+const armer = () => { if (!history.state || !history.state.sour) history.pushState({ sour: 1 }, '') };
+function retourSysteme() {
+  if (history.state && history.state.sour) return;
+  if (byId('lock') && !byId('lock').hidden) return;
+  clearTimeout(minuteurSortie);
+  if (fermerDessus()) { armer(); return }
+  if (vueActive() !== 'v-home') { retour(); armer(); return }
+  dire('Touchez encore « retour » pour quitter');
+  minuteurSortie = setTimeout(armer, 2500);
+}
+
+/* ---------- étoile d'en-tête ---------- */
+function appDe(v) {
+  if (v.startsWith('v-app-')) return v.slice(6);
+  if (/^v-(coran|mode|ex)$/.test(v)) return 'coran';
+  const l = v.match(/^(fr|en|ar)(-(n|voir|q|w|end))?$/); if (l) return { fr: 'francais', en: 'anglais', ar: 'arabe' }[l[1]];
+  if (v.startsWith('sp-')) return 'bouger';
+  if (v.startsWith('ki-')) return 'kine';
+  return { 'v-audios': 'audios', 'argent-ecran': 'argent' }[v] || null;
+}
+function peindreEtoile() {
+  const b = byId('etoile-tete'); if (!b) return;
+  const id = appDe(vueActive());
+  b.hidden = !id || !REG.has(id);
+  if (b.hidden) return;
+  const on = etat(id).etoile;
+  b.textContent = on ? '★' : '☆';
+  b.classList.toggle('on', on);
+  b.setAttribute('aria-label', on ? 'Retirer des favoris' : 'Mettre en favori');
+}
+
+function installerNavigation() {
   const fab = el('button', { type: 'button', id: 'retour-fab', textContent: '← Retour', hidden: true });
   fab.addEventListener('click', retour);
   document.body.append(fab);
+  const et = el('button', { type: 'button', id: 'etoile-tete', textContent: '☆', hidden: true });
+  et.addEventListener('click', () => { const id = appDe(vueActive()); if (id) basculerEtoile(id) });
+  document.querySelector('header').append(et);
+  const t = byId('tuiles');
+  t.addEventListener('click', clic2);
+  t.addEventListener('pointerdown', appui);
+  t.addEventListener('contextmenu', e => e.preventDefault());
+  t.addEventListener('dragstart', e => e.preventDefault());
+  t.addEventListener('touchmove', e => { if (glisse) e.preventDefault() }, { passive: false });
+  byId('biblio-liste')?.addEventListener('click', clic2);
+  // Android : « retour » recule dans l'appli au lieu de la quitter (armé au premier toucher)
+  addEventListener('popstate', retourSysteme);
+  addEventListener('pointerup', armer, true);
+  addEventListener('click', armer, true);
   let avant = 'v-home';
   new MutationObserver(() => {
     const v = vueActive(); if (v === avant) return;
@@ -324,8 +501,9 @@ function installerRetour() {
       else if (avant === 'v-home') origine = 'accueil';
     }
     if (/^(fr|en|ar)(-n)?$/.test(v)) menuLangue = v;
-    if (v === 'v-home') origine = 'accueil';
     avant = v; fab.hidden = v === 'v-home';
+    if (v === 'v-home') { origine = 'accueil'; peindreAccueil() }
+    peindreEtoile();
   }).observe(document.querySelector('main'), { subtree: true, attributes: true, attributeFilter: ['class'] });
   // mémorise la position dans la bibliothèque, et si une appli a ouvert un sous-écran
   document.addEventListener('click', e => {
@@ -334,6 +512,7 @@ function installerRetour() {
     else if (v.startsWith('v-app-') && AVEC_DETAIL.includes(v.slice(6)) && e.target.closest('.card, .startg button')) detail = true;
   }, true);
 }
+
 /* ---------- modules existants + transversaux ---------- */
 function regExistant(id, nom, icone, categorie, vueId, trigger, consigne, meta) {
   register({
@@ -372,8 +551,7 @@ function init() {
   const homeBtn = byId('home'); if (homeBtn) homeBtn.setAttribute('data-role', 'retour');
   const gb = byId('go-biblio'); if (gb) gb.addEventListener('click', biblioOuvrir);
   const ga = byId('go-aide'); if (ga) ga.addEventListener('click', () => { window.APP.title('Aide'); window.APP.show('v-aide') });
-  byId('biblio-liste')?.addEventListener('click', clicBiblio);
-  installerRetour();
+  installerNavigation();
   // peindre l'accueil à chaque affichage de v-home
   const oshow = window.APP.show.bind(window.APP);
   window.APP.show = v => { oshow(v); if (v === 'v-home') peindreAccueil() };
@@ -382,7 +560,7 @@ function init() {
   peindreBiblio();
 }
 
-window.SOURATES = { register, apps, ouvrir, accueil, installer, desinstaller, favori, etat, services, LS };
+window.SOURATES = { register, apps, ouvrir, accueil, installer, desinstaller, favori, etoile, etat, services, LS };
 if (document.readyState !== 'loading') init(); else document.addEventListener('DOMContentLoaded', init);
 window.addEventListener('load', () => { services.voix = window.VOIX || services.voix; initModules(); peindreAccueil(); peindreBiblio(); });
 })();
