@@ -560,7 +560,13 @@ function init() {
   peindreBiblio();
 }
 
-window.SOURATES = { register, apps, ouvrir, accueil, installer, desinstaller, favori, etoile, etat, services, LS };
+/* disposition officielle publiée par le mode admin */
+function imposer(s) {
+  state = { v: 1, installees: [...s.installees], favoris: [...s.favoris], etoiles: [...(s.etoiles || [])] };
+  save(); repeindre();
+}
+const disposition = () => JSON.parse(JSON.stringify(state));
+window.SOURATES = { register, apps, ouvrir, accueil, installer, desinstaller, favori, etoile, etat, services, LS, imposer, disposition };
 if (document.readyState !== 'loading') init(); else document.addEventListener('DOMContentLoaded', init);
 window.addEventListener('load', () => { services.voix = window.VOIX || services.voix; initModules(); peindreAccueil(); peindreBiblio(); });
 })();

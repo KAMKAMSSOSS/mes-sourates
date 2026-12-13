@@ -75,6 +75,7 @@ function versetDuJour() {
 }
 function programme() {
   const v = versetDuJour();
+  const sans = LS.get('sour-epaule-reglage', {}).sans || [];
   return [
     { id: 'ecoute', nom: 'Écouter et répéter', v },
     ...(v.copie ? [{ id: 'recopie', nom: 'Recopier le verset', v }] : []),
@@ -84,7 +85,7 @@ function programme() {
     { id: 'anglais', nom: 'Anglais : le bon dessin' },
     { id: 'arabe', nom: 'Arabe : le bon dessin' },
     { id: 'souffle', nom: 'Respirer' }
-  ];
+  ].filter(e => !sans.includes(e.id));
 }
 
 /* ---------- la barre du haut : temps restant, étape, quitter ---------- */
@@ -329,7 +330,8 @@ function depart() {
   const d = lire(), reste = d.courant && d.courant.date === aujourdhui() && d.courant.reste > 0 ? d.courant : null;
   const plan = reste ? reste.plan : programme();
   window.APP.title('Sur l’épaule');
-  const debut = reste ? btn('▶ Reprendre (' + Math.ceil(reste.reste / 60) + ' min restantes)', 'primary', () => commencer(15)) : btn('▶ Commencer (15 minutes)', 'primary', () => commencer(15));
+  const duree = LS.get('sour-epaule-reglage', {}).min || 15;
+  const debut = reste ? btn('▶ Reprendre (' + Math.ceil(reste.reste / 60) + ' min restantes)', 'primary', () => commencer(duree)) : btn('▶ Commencer (' + duree + ' minutes)', 'primary', () => commencer(duree));
   ecran(el('h2', { textContent: '🎯 Sur l’épaule' }),
     el('p', { className: 'ep-consigne', textContent: 'Aujourd’hui : ' + plan.length + ' petites étapes. Touchez toujours ce qui brille.' }),
     el('ol', {}, ...plan.map((p, k) => el('li', { textContent: p.nom + (reste && k < reste.i ? ' ✅' : '') }))),
