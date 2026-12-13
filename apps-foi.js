@@ -1,0 +1,441 @@
+/* Applis « Foi » et « Langues » v2.0.0 — numéros 9, 10, 11, 12, 13, 18, 20, 21, 47, 48, 50, 64, 65.
+   Hors ligne d'abord ; Gemini (relais PC1 ou clé des Réglages) uniquement en option, jamais bloquant. */
+(() => {
+if (!window.SOURATES) return;
+const el = (t, p, ...k) => { const e = Object.assign(document.createElement(t), p || {}); e.append(...k.filter(x => x != null && x !== false)); return e };
+const LS = { get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v) } catch (e) { return d } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)) } catch (e) {} } };
+const REG = a => window.SOURATES.register(a);
+const SURAHS = () => window.CORAN || [];
+const S = () => window.SOURATES;
+const say = (s, v) => { const vo = (window.SOURATES.services.voix || window.VOIX); if (vo) vo.say(s, v || 'fr') };
+const bigBtn = (txt, cls, fn) => { const b = el('button', { type: 'button', className: 'big ' + (cls || 'ghost'), textContent: txt }); b.addEventListener('click', fn); return b };
+const cardBtn = (ico, fr, meta, fn) => { const b = el('button', { type: 'button', className: 'card' }); b.append(el('span', { className: 'ico', textContent: ico, 'aria-hidden': 'true' }), el('span', { className: 'fr', textContent: fr }), el('span', { className: 'meta', textContent: meta || '' })); b.addEventListener('click', fn); return b };
+const titre = (vue, t) => { vue.replaceChildren(el('h2', { textContent: t })) };
+const note = (vue, t, cls) => vue.append(el('p', { className: 'msg on ' + (cls || 'info'), textContent: t }));
+const SURAH_NOM = n => { const s = SURAHS().find(x => x.n === n); return s ? s.fr + ' — ' + s.ar : ('Sourate ' + n) };
+
+/* ---------- 9 · Répéter après le récitant ---------- */
+REG({
+  id: 'coran-repeter', numero: 9, nom: { fr: 'Répéter le Coran', ar: 'تكرار القرآن' }, icone: '🔁', categorie: 'foi',
+  consigne: 'Choisissez une sourate, puis un verset : écoutez le récitant, puis répétez à voix haute.',
+  meta: 'Écouter un verset et le répéter',
+  stockage: ['sour-prog'],
+  ouvrir(vue) {
+    titre(vue, '🔁 Répéter après le récitant');
+    const zone = el('div'); vue.append(zone);
+    const liste = SURAHS();
+    const gr = el('div', { className: 'cards subj' });
+    liste.forEach(s => gr.append(cardBtn('📖', s.n + '. ' + s.fr, s.ar, () => {
+      zone.replaceChildren();
+      const vgr = el('div', { className: 'cards' });
+      s.v.forEach((v, i) => {
+        const row = el('div', { className: 'brow' });
+        row.append(el('p', { className: 'ar', textContent: v, dir: 'rtl' }));
+        const acts = el('div', { className: 'tools' });
+        acts.append(bigBtn('🔊 Écouter le verset ' + (i + 1), 'primary', () => {
+          try { window.CA && CA.play(s.n, [i], { onerror: () => say('Le son demande une connexion internet, ou gardez le son de la sourate sur la tablette.', 'fr') }) } catch (e) { say('Écoute indisponible.', 'fr') }
+        }));
+        acts.append(bigBtn('🎤 Je répète', 'ghost', async () => {
+          const r = await S().services.micro.enregistrer(30000);
+          if (!r) { say('Le micro est bloqué. Autorisez-le puis réessayez.', 'fr'); return }
+          say('À vous : répétez le verset.', 'fr');
+          const au = new Audio(URL.createObjectURL(r.blob)); au.play().catch(() => {});
+        }));
+        row.append(acts); vgr.append(row);
+      });
+      zone.append(vgr);
+    })));
+    zone.append(gr);
+  }
+});
+
+/* ---------- 10 · Mémoriser pas à pas (indices) ---------- */
+REG({
+  id: 'coran-indices', numero: 10, nom: { fr: 'Mémoriser pas à pas', ar: 'حفظ خطوة بخطوة' }, icone: '👁️', categorie: 'foi',
+  consigne: 'Choisissez un verset : des mots sont cachés. Touchez un « … » pour le montrer, puis dites le verset de mémoire.',
+  meta: 'Verset avec indices, mot par mot',
+  stockage: ['sour-prog'],
+  ouvrir(vue) {
+    titre(vue, '👁️ Mémoriser pas à pas');
+    const zone = el('div'); vue.append(zone);
+    const gr = el('div', { className: 'cards subj' });
+    SURAHS().forEach(s => gr.append(cardBtn('📖', s.n + '. ' + s.fr, s.ar, () => {
+      zone.querySelectorAll('.cards').forEach(x => x.remove());
+      const vgr = el('div', { className: 'cards' });
+      s.v.forEach((v, i) => {
+        const mots = v.split(' ');
+        const caches = mots.map((_, k) => k % 2 === 1 && mots.length > 3);
+        const row = el('div', { className: 'brow' });
+        const pv = el('p', { className: 'ar', dir: 'rtl' });
+        mots.forEach((m, k) => {
+          const w = el('span', { className: 'w', textContent: caches[k] ? '…' : m });
+          if (caches[k]) { w.style.cursor = 'pointer'; w.addEventListener('click', () => { w.textContent = m; w.classList.add('ok') }) }
+          pv.append(w, ' ');
+        });
+        const acts = el('div', { className: 'tools' });
+        acts.append(bigBtn('🔊 Écouter', 'primary', () => { try { window.CA && CA.play(s.n, [i], {}) } catch (e) {} }));
+        acts.append(bigBtn('👁 Tout montrer', 'ghost', () => { pv.querySelectorAll('.w').forEach(w => { w.textContent = w.classList.contains('ok') || !caches[mots.indexOf(w.textContent)] ? w.textContent : w.textContent; }) ; pv.querySelectorAll('.w').forEach((w, k) => { w.textContent = mots[k]; w.classList.add('ok') }) }));
+        acts.append(bigBtn('✍️ Je l\u2019écris de mémoire', 'ghost', () => { if (window.CAPP) CAPP.open(s.n, i, true) }));
+        row.append(pv, acts); vgr.append(row);
+      });
+      zone.append(vgr);
+    })));
+    zone.append(gr);
+  }
+});
+
+/* ---------- 11 · Mes 3 versets du jour ---------- */
+REG({
+  id: 'coran-revision', numero: 11, nom: { fr: 'Mes 3 versets du jour', ar: 'آيات اليوم' }, icone: '⭐', categorie: 'foi',
+  consigne: 'Voici jusqu\u2019à trois versets que vous avez déjà écrits de mémoire. Touchez « Réviser » pour les revoir aujourd\u2019hui.',
+  meta: 'Révision des versets appris',
+  stockage: ['sour-prog'],
+  ouvrir(vue) {
+    titre(vue, '⭐ Mes 3 versets du jour');
+    const prog = LS.get('sour-prog', {});
+    const choix = [];
+    for (const s of SURAHS()) {
+      const p = prog[s.n] || {};
+      s.v.forEach((v, i) => { if (p[i] && p[i].mem > 0) choix.push({ n: s.n, i }) });
+      if (choix.length >= 3) break;
+    }
+    if (!choix.length) { note(vue, 'Aucun verset appris pour le moment : écrivez d\u2019abord des sourates dans « Apprentissage du Coran » avec le mode « De mémoire ».', 'info'); return }
+    const l = el('div', { className: 'cards' });
+    choix.slice(0, 3).forEach(c => {
+      const s = SURAHS().find(x => x.n === c.n);
+      const row = el('div', { className: 'brow' });
+      row.append(el('p', { textContent: SURAH_NOM(c.n) + ' · verset ' + (c.i + 1) }));
+      row.append(el('p', { className: 'ar', dir: 'rtl', textContent: s.v[c.i] }));
+      const acts = el('div', { className: 'tools' });
+      acts.append(bigBtn('✍️ Réviser ce verset', 'primary', () => { if (window.CAPP) CAPP.open(c.n, c.i, true) }));
+      acts.append(bigBtn('🔊 L\u2019écouter', 'ghost', () => { try { window.CA && CA.play(c.n, [c.i], {}) } catch (e) {} }));
+      row.append(acts); l.append(row);
+    });
+    vue.append(l);
+  }
+});
+
+/* ---------- 12 · Heures de prière ---------- */
+REG({
+  id: 'prieres', numero: 12, nom: { fr: 'Heures de prière', ar: 'أوقات الصلاة' }, icone: '🕌', categorie: 'foi',
+  consigne: 'Les heures de prière de votre ville seront réglées par Kamel. En attendant, demandez-les à Kamel ou regardez le calendrier de la mosquée.',
+  meta: 'Horaires de prière (ville à régler)',
+  stockage: ['sour-reglages'],
+  ouvrir(vue, services) {
+    titre(vue, '🕌 Heures de prière');
+    services.reglages().then(r => {
+      if (r && r.ville) note(vue, 'Ville réglée : ' + r.ville + '. Les horaires exacts seront ajoutés par Kamel.', 'info');
+      else note(vue, 'Kamel doit d\u2019abord régler la ville et la méthode de calcul (réglages PC1). En attendant, demandez les horaires à Kamel.', 'info');
+    });
+    note(vue, 'Rappel : la prière du vendredi (Jumu\u2019a) se fait à la mosquée.', 'try');
+  }
+});
+
+/* ---------- invocations (contenu standard, à valider par Kamel) ---------- */
+const ADHKAR = [
+  { fr: 'Au nom de Dieu, le Clément, le Miséricordieux', ar: 'بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ' },
+  { fr: 'Louange à Dieu', ar: 'الْحَمْدُ لِلَّهِ رَبِّ الْعَالَمِينَ' },
+  { fr: 'Gloire à Dieu', ar: 'سُبْحَانَ اللَّهِ' },
+  { fr: 'Je demande pardon à Dieu', ar: 'أَسْتَغْفِرُ اللَّهَ' },
+  { fr: 'Il n\u2019y a de force ni de puissance que par Dieu', ar: 'لَا حَوْلَ وَلَا قُوَّةَ إِلَّا بِاللَّهِ' },
+  { fr: 'Que Dieu te bénisse (en réponse à un merci)', ar: 'بَارَكَ اللَّهُ فِيكِ' },
+  { fr: 'Que la paix soit sur vous', ar: 'السَّلَامُ عَلَيْكُمْ' },
+  { fr: 'Si Dieu le veut', ar: 'إِنْ شَاءَ اللَّهُ' },
+  { fr: 'Grâce à Dieu (tout va bien)', ar: 'الْحَمْدُ لِلَّهِ' },
+  { fr: 'Que Dieu te guérisse', ar: 'شَافَاكِ اللَّهُ' }
+];
+
+/* ---------- 13 · Invocations du jour ---------- */
+REG({
+  id: 'invocations', numero: 13, nom: { fr: 'Invocations du jour', ar: 'أذكار اليوم' }, icone: '📿', categorie: 'foi',
+  consigne: 'Touchez une invocation pour l\u2019entendre en arabe, puis répétez-la.',
+  meta: 'Petites invocations à répéter',
+  stockage: [],
+  ouvrir(vue) {
+    titre(vue, '📿 Invocations du jour');
+    const l = el('div', { className: 'cards' });
+    ADHKAR.forEach(a => {
+      const row = el('div', { className: 'brow' });
+      row.append(el('p', { textContent: a.fr }), el('p', { className: 'ar', dir: 'rtl', textContent: a.ar }));
+      const acts = el('div', { className: 'tools' });
+      acts.append(bigBtn('🔊 Écouter en arabe', 'primary', () => say(a.ar, 'ar')));
+      acts.append(bigBtn('🔊 Lire en français', 'ghost', () => say(a.fr, 'fr')));
+      row.append(acts); l.append(row);
+    });
+    vue.append(l);
+  }
+});
+
+/* ---------- 65 · L'invocation du moment ---------- */
+const MOMENTS = [
+  { m: '🍽️ Avant de manger', fr: 'Au nom de Dieu', ar: 'بِسْمِ اللَّهِ', av: 'Avant de manger' },
+  { m: '🏠 En sortant de la maison', fr: 'Je confie à Dieu ma sortie et mon retour', ar: 'بِسْمِ اللَّهِ، تَوَكَّلْتُ عَلَى اللَّهِ', av: 'En sortant' },
+  { m: '😴 Avant de dormir', fr: 'Au nom de Dieu, je m\u2019endors', ar: 'بِاسْمِكَ اللَّهُمَّ أَمُوتُ وَأَحْيَا', av: 'Avant de dormir' },
+  { m: '☀️ En se réveillant', fr: 'Louange à Dieu qui nous a rendus la vie', ar: 'الْحَمْدُ لِلَّهِ الَّذِي أَحْيَانَا بَعْدَ مَا أَمَاتَنَا', av: 'Au réveil' },
+  { m: '🚗 En voyage', fr: 'Dieu nous accompagne', ar: 'سُبْحَانَ الَّذِي سَخَّرَ لَنَا', av: 'En voyage' },
+  { m: '🤒 En cas de maladie', fr: 'Que Dieu te guérisse', ar: 'اللَّهُمَّ اشْفِ', av: 'Maladie' }
+];
+REG({
+  id: 'invoc-moment', numero: 65, nom: { fr: 'L\u2019invocation du moment', ar: 'دعاء المناسبة' }, icone: '🤲', categorie: 'foi',
+  consigne: 'Où en êtes-vous ? Touchez le moment, puis écoutez l\u2019invocation en arabe et répétez-la.',
+  meta: 'L\u2019invocation adaptée au moment',
+  stockage: [],
+  ouvrir(vue) {
+    titre(vue, '🤲 L\u2019invocation du moment');
+    const gr = el('div', { className: 'cards subj' });
+    MOMENTS.forEach(mo => gr.append(cardBtn(mo.m.split(' ')[0], mo.m.slice(mo.m.indexOf(' ') + 1), mo.fr, () => {
+      const zone = vue.querySelector('.moment-zone') || vue.append(el('div', { className: 'moment-zone' }));
+      zone.replaceChildren();
+      const row = el('div', { className: 'brow' });
+      row.append(el('h3', { textContent: mo.m }), el('p', { textContent: mo.fr }), el('p', { className: 'ar', dir: 'rtl', textContent: mo.ar }));
+      const acts = el('div', { className: 'tools' });
+      acts.append(bigBtn('🔊 Écouter en arabe', 'primary', () => say(mo.ar, 'ar')));
+      row.append(acts); zone.append(row);
+    })));
+    vue.append(gr);
+  }
+});
+
+/* ---------- 47 · Histoires des prophètes ---------- */
+const PROPHETES = ['Adam', 'Nuh (Noé)', 'Ibrahim', 'Ismaël', 'Isaac', 'Yaqub (Jacob)', 'Yusuf (Joseph)', 'Musa (Moïse)', 'Harun (Aaron)', 'Dawud (David)', 'Sulayman (Salomon)', 'Yunus (Jonas)', 'Isa (Jésus)', 'Muhammad ﷺ'];
+REG({
+  id: 'histoires-prophetes', numero: 47, nom: { fr: 'Histoires des prophètes', ar: 'قصص الأنبياء' }, icone: '📚', categorie: 'foi',
+  consigne: 'Les histoires audio seront ajoutées par Kamel après validation des sources. En attendant, touchez un nom pour l\u2019entendre.',
+  meta: 'Histoires en audio (sources à valider)',
+  stockage: [],
+  ouvrir(vue) {
+    titre(vue, '📚 Histoires des prophètes');
+    note(vue, 'Kamel ajoute ici les histoires audio, une fois les sources validées.', 'info');
+    const gr = el('div', { className: 'cards subj' });
+    PROPHETES.forEach(p => gr.append(cardBtn('🌟', p, '', () => say(p, 'fr'))));
+    vue.append(gr);
+  }
+});
+
+/* ---------- 64 · Comprendre ses sourates ---------- */
+REG({
+  id: 'coran-sens', numero: 64, nom: { fr: 'Comprendre mes sourates', ar: 'فهم سورتي' }, icone: '🔍', categorie: 'foi',
+  consigne: 'Choisissez une sourate et un verset : touchez chaque mot arabe pour l\u2019entendre. Le sens mot à mot sera ajouté par Kamel après validation de la source.',
+  meta: 'Le sens mot à mot (source à valider)',
+  stockage: ['sour-prog'],
+  ouvrir(vue) {
+    titre(vue, '🔍 Comprendre mes sourates');
+    note(vue, 'Kamel validera la source du sens mot à mot. En attendant, vous pouvez écouter chaque mot.', 'info');
+    const zone = el('div'); vue.append(zone);
+    const gr = el('div', { className: 'cards subj' });
+    SURAHS().forEach(s => gr.append(cardBtn('📖', s.n + '. ' + s.fr, s.ar, () => {
+      const vgr = el('div', { className: 'cards' });
+      s.v.forEach((v, i) => {
+        const row = el('div', { className: 'brow' });
+        const pv = el('p', { className: 'ar', dir: 'rtl' });
+        v.split(' ').forEach(m => { const w = el('span', { className: 'w', textContent: m }); w.style.cursor = 'pointer'; w.addEventListener('click', () => say(m, 'ar')); pv.append(w, ' ') });
+        const acts = el('div', { className: 'tools' });
+        acts.append(bigBtn('🔊 Écouter le verset ' + (i + 1), 'primary', () => { try { window.CA && CA.play(s.n, [i], {}) } catch (e) {} }));
+        row.append(pv, acts); vgr.append(row);
+      });
+      zone.replaceChildren(vgr);
+    })));
+    zone.append(gr);
+  }
+});
+
+/* ---------- 18 · Écrire pas à pas (lettres arabes) ---------- */
+const LETTRES = [
+  ['ا', 'Alif'], ['ب', 'Ba'], ['ت', 'Ta'], ['ث', 'Tha'], ['ج', 'Jim'], ['ح', 'Ha'], ['خ', 'Kha'],
+  ['د', 'Dal'], ['ذ', 'Dhal'], ['ر', 'Ra'], ['ز', 'Zay'], ['س', 'Sin'], ['ش', 'Shin'], ['ص', 'Sad'],
+  ['ض', 'Dad'], ['ط', 'Ta emphatique'], ['ظ', 'Za emphatique'], ['ع', 'Ayn'], ['غ', 'Ghayn'], ['ف', 'Fa'],
+  ['ق', 'Qaf'], ['ك', 'Kaf'], ['ل', 'Lam'], ['م', 'Mim'], ['ن', 'Nun'], ['ه', 'Ha'], ['و', 'Waw'], ['ي', 'Ya']
+];
+REG({
+  id: 'ecriture-guidee', numero: 18, nom: { fr: 'Écrire pas à pas', ar: 'الكتابة خطوة بخطوة' }, icone: '✍️', categorie: 'langues',
+  consigne: 'Touchez une lettre pour l\u2019entendre, puis entraînez-vous à l\u2019écrire dans le cadre avec le stylet.',
+  meta: 'Lettres arabes guidées au stylet',
+  stockage: [],
+  ouvrir(vue) {
+    titre(vue, '✍️ Écrire pas à pas');
+    const zone = el('div'); vue.append(zone);
+    const gr = el('div', { className: 'startg', style: 'grid-template-columns:repeat(auto-fill,minmax(84px,1fr))' });
+    LETTRES.forEach(([l, nom]) => {
+      const b = el('button', { type: 'button', textContent: l, style: 'font-family:"Amiri Quran",serif;font-size:34px;min-height:84px' });
+      b.addEventListener('click', () => {
+        zone.replaceChildren();
+        const row = el('div', { className: 'brow' });
+        row.append(el('p', { className: 'ar', dir: 'rtl', textContent: l, style: 'font-size:64px;text-align:center' }));
+        row.append(el('p', { textContent: 'Lettre « ' + nom + ' » —écoutez :' }));
+        const acts = el('div', { className: 'tools' });
+        acts.append(bigBtn('🔊 Écouter la lettre', 'primary', () => say(l, 'ar')));
+        row.append(acts);
+        const pad = el('div', { className: 'pad' });
+        const cv = el('canvas'); pad.append(cv);
+        const ctx = cv.getContext('2d');
+        const fit = () => { cv.width = Math.min(560, vue.clientWidth - 40) * (devicePixelRatio || 1); cv.height = 260 * (devicePixelRatio || 1); cv.style.height = '260px'; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = '#1d1b16' };
+        fit();
+        let cur = null;
+        cv.addEventListener('pointerdown', e => { e.preventDefault(); cur = [e.offsetX, e.offsetY]; ctx.fillStyle = '#1d1b16'; ctx.beginPath(); ctx.arc(e.offsetX, e.offsetY, 3, 0, 7); ctx.fill() });
+        cv.addEventListener('pointermove', e => { if (!cur) return; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(cur[0], cur[1]); ctx.lineTo(e.offsetX, e.offsetY); ctx.stroke(); cur = [e.offsetX, e.offsetY] });
+        cv.addEventListener('pointerup', () => { cur = null });
+        const acts2 = el('div', { className: 'tools' });
+        acts2.append(bigBtn('🧽 Effacer', 'ghost', () => { ctx.clearRect(0, 0, cv.width, cv.height) }));
+        zone.append(row, pad, acts2);
+      });
+      gr.append(b);
+    });
+    zone.append(gr);
+  }
+});
+
+/* ---------- 20 · Mots de la maison ---------- */
+const MOTS = [
+  ['🚪', 'la porte', 'الباب'], ['🪑', 'la chaise', 'الكرسي'], ['🛏️', 'le lit', 'السرير'], ['🪟', 'la fenêtre', 'النافذة'],
+  ['🚿', 'la douche', 'الحمام'], ['🍽️', 'l\u2019assiette', 'الطبق'], ['🥄', 'la cuillère', 'المعلقة'], ['🍞', 'le pain', 'الخبز'],
+  ['💧', 'l\u2019eau', 'الماء'], ['🧂', 'le sel', 'الملح'], ['🍚', 'le riz', 'الأرز'], ['🐔', 'le poulet', 'الدجاج'],
+  ['🐟', 'le poisson', 'السمك'], ['🥛', 'le lait', 'الحليب'], ['🍎', 'la pomme', 'التفاحة'], ['🍌', 'la banane', 'الموزة'],
+  ['🍊', 'l\u2019orange', 'البرتقالة'], ['🥕', 'la carotte', 'الجزرة'], ['🍅', 'la tomate', 'الطماطم'], ['🧅', 'l\u2019oignon', 'البصل'],
+  ['🥔', 'la pomme de terre', 'البطاطا'], ['🧀', 'le fromage', 'الجبن'], ['🍯', 'le miel', 'العسل'], ['☕', 'le café', 'القهوة'],
+  ['🫖', 'le thé', 'الشاي'], ['🚽', 'les toilettes', 'المرحاض'], ['🧴', 'le savon', 'الصابون'], ['🪞', 'le miroir', 'المرآة'],
+  ['📺', 'la télévision', 'التلفاز'], ['📱', 'le téléphone', 'الهاتف'], ['🗝️', 'la clé', 'المفتاح'], ['👞', 'les chaussures', 'الأحذية'],
+  ['🧥', 'le manteau', 'المعطف'], ['🧣', 'l\u2019écharpe', 'الوشاح'], ['🧤', 'les gants', 'القفازات'], ['🧺', 'le panier', 'السلة']
+];
+REG({
+  id: 'mots-maison', numero: 20, nom: { fr: 'Mots de la maison', ar: 'كلمات البيت' }, icone: '🏠', categorie: 'langues',
+  consigne: 'Touchez un objet pour apprendre son nom en français et en arabe. « J\u2019ai appris » le mémorise pour demain.',
+  meta: 'Les objets de la maison en images',
+  stockage: ['sour-mots'],
+  ouvrir(vue, services) {
+    titre(vue, '🏠 Mots de la maison');
+    const zone = el('div'); vue.append(zone);
+    const persos = LS.get('sour-mots-maison', []);
+    const tous = MOTS.map(m => ({ ico: m[0], fr: m[1], ar: m[2] })).concat(persos);
+    const gr = el('div', { className: 'cards subj' });
+    tous.forEach(m => gr.append(cardBtn(m.ico, m.fr, m.ar, () => {
+      zone.querySelectorAll('.detail').forEach(x => x.remove());
+      const row = el('div', { className: 'brow detail' });
+      row.append(el('p', { textContent: m.ico, style: 'font-size:54px;text-align:center' }));
+      row.append(el('p', { textContent: m.fr }));
+      row.append(el('p', { className: 'ar', dir: 'rtl', textContent: m.ar }));
+      const acts = el('div', { className: 'tools' });
+      acts.append(bigBtn('🔊 Écouter en arabe', 'primary', () => say(m.ar, 'ar')));
+      acts.append(bigBtn('✅ J\u2019ai appris', 'ghost', () => {
+        const l = LS.get('sour-mots', []);
+        l.push({ fr: m.fr, ar: m.ar, date: new Date().toISOString().slice(0, 10) });
+        LS.set('sour-mots', l);
+        say('Bravo, mot appris !', 'fr');
+      }));
+      row.append(acts); zone.prepend(row);
+    })));
+    const actsTop = el('div', { className: 'tools' });
+    actsTop.append(bigBtn('📷 Ajouter un objet en photo', 'primary', async () => {
+      const img = await services.photos.prendre();
+      if (!img) { say('La caméra est bloquée. Demandez à Kamel.', 'fr'); return }
+      const r = await services.gemini('mots-maison', [{ text: 'Décris en UNE ligne, en français puis en arabe, l\u2019objet principal de cette photo. Format JSON : {"fr":"...","ar":"..."}' }, { mime: 'image/jpeg', data: img.split(',')[1] }], true);
+      let fr = 'Objet', ar = '';
+      try { const o = JSON.parse(r.texte || '{}'); fr = o.fr || fr; ar = o.ar || '' } catch (e) {}
+      const l = LS.get('sour-mots-maison', []); l.push({ ico: '📷', fr, ar }); LS.set('sour-mots-maison', l);
+      if (window.SOURATES) window.SOURATES.ouvrir('mots-maison');
+    }));
+    zone.append(actsTop, gr);
+  }
+});
+
+/* ---------- 21 · Ma séance du jour ---------- */
+REG({
+  id: 'ma-seance', numero: 21, nom: { fr: 'Ma séance du jour', ar: 'حصتي اليوم' }, icone: '📅', categorie: 'langues',
+  consigne: 'Une petite séance chaque jour : un mot arabe, un mot français, un verset du Coran. Touchez ce que vous voulez faire maintenant.',
+  meta: 'La séance quotidienne guidée',
+  stockage: ['sour-mots'],
+  ouvrir(vue) {
+    titre(vue, '📅 Ma séance du jour');
+    const mots = LS.get('sour-mots', []);
+    const m = mots.length ? mots[Math.floor(Math.random() * mots.length)] : null;
+    if (m) note(vue, 'Mot du jour déjà appris : « ' + m.fr + ' » (' + m.ar + ')', 'good');
+    const gr = el('div', { className: 'cards' });
+    gr.append(cardBtn('🌙', 'Un mot arabe', 'Ouvrir l\u2019apprentissage de l\u2019arabe', () => window.SOURATES.ouvrir('arabe')));
+    gr.append(cardBtn('🇫🇷', 'Un mot français', 'Ouvrir l\u2019apprentissage du français', () => window.SOURATES.ouvrir('francais')));
+    gr.append(cardBtn('📖', 'Un verset du Coran', 'Ouvrir l\u2019apprentissage du Coran', () => window.SOURATES.ouvrir('coran')));
+    vue.append(gr);
+  }
+});
+
+/* ---------- 48 · Parler en vrai (dialogues) ---------- */
+const DIALOGUES = [
+  { t: '🥖 À la boulangerie', l: [
+    { fr: 'Bonjour, une baguette s\u2019il vous plaît.', ar: 'السلام عليكم، أريد رغيف خبز من فضلك' },
+    { fr: 'C\u2019est combien ?', ar: 'بكم هذا؟' },
+    { fr: 'Merci, au revoir.', ar: 'شكراً، إلى اللقاء.' } ] },
+  { t: '🏥 Chez le médecin', l: [
+    { fr: 'Bonjour docteur, j\u2019ai mal ici.', ar: 'السلام عليكم يا دكتور، أشعر بألم هنا.' },
+    { fr: 'Depuis quand ?', ar: 'منذ متى؟' },
+    { fr: 'Merci docteur.', ar: 'شكراً يا دكتور.' } ] },
+  { t: '💊 À la pharmacie', l: [
+    { fr: 'Bonjour, avez-vous ce médicament ?', ar: 'السلام عليكم، هل لديكم هذا الدواء؟' },
+    { fr: 'À quelle heure le prendre ?', ar: 'في أي ساعة آخذُه؟' },
+    { fr: 'Merci beaucoup.', ar: 'شكراً جزيلاً.' } ] },
+  { t: '🛒 Au marché', l: [
+    { fr: 'Bonjour, ces tomates sont à combien le kilo ?', ar: 'السلام عليكم، بكم الكيلو من الطماطم؟' },
+    { fr: 'Je voudrais deux kilos.', ar: 'أريدُ ٢ كيلو' },
+    { fr: 'C\u2019est tout, merci.', ar: 'هذا كل شيء، شكراً.' } ] },
+  { t: '👨‍👩‍👦 En famille', l: [
+    { fr: 'Bonjour maman, comment vas-tu ?', ar: 'السلام عليك يا أمي، كيف حالك؟' },
+    { fr: 'J\u2019ai bien mangé aujourd\u2019hui.', ar: 'أكلت جيداً اليوم.' },
+    { fr: 'À bientôt, je t\u2019aime.', ar: 'إلى اللقاء، أحبك.' } ] },
+  { t: '🚌 Dans le bus', l: [
+    { fr: 'Excusez-moi, ce siège est libre ?', ar: 'عذراً، هل هذه المقعد فارغ؟' },
+    { fr: 'Où est l\u2019arrêt de la mosquée ?', ar: 'أين موقف المسجد؟' },
+    { fr: 'Merci, au revoir.', ar: 'شكراً، إلى اللقاء.' } ] }
+];
+REG({
+  id: 'dialogues', numero: 48, nom: { fr: 'Parler en vrai', ar: 'الحوار في الحياة' }, icone: '💬', categorie: 'langues',
+  consigne: 'Choisissez une situation de la vraie vie. Écoutez chaque phrase en arabe, puis entraînez-vous à répondre avec le micro.',
+  meta: 'Dialogues du quotidien (marché, médecin…)',
+  stockage: [],
+  ouvrir(vue) {
+    titre(vue, '💬 Parler en vrai');
+    const zone = el('div'); vue.append(zone);
+    const gr = el('div', { className: 'cards subj' });
+    DIALOGUES.forEach(d => gr.append(cardBtn(d.t.split(' ')[0], d.t.slice(d.t.indexOf(' ') + 1), d.l.length + ' phrases', () => {
+      zone.querySelectorAll('.dlg').forEach(x => x.remove());
+      const box = el('div', { className: 'dlg' });
+      d.l.forEach(p => {
+        const row = el('div', { className: 'brow' });
+        row.append(el('p', { textContent: p.fr }), el('p', { className: 'ar', dir: 'rtl', textContent: p.ar }));
+        const acts = el('div', { className: 'tools' });
+        acts.append(bigBtn('🔊 Écouter en arabe', 'primary', () => say(p.ar, 'ar')));
+        row.append(acts); box.append(row);
+      });
+      const acts = el('div', { className: 'tools' });
+      acts.append(bigBtn('🎤 Je réponds à voix haute', 'ghost', async () => {
+        const r = await S().services.micro.enregistrer(15000);
+        if (!r) { say('Le micro est bloqué.', 'fr'); return }
+        new Audio(URL.createObjectURL(r.blob)).play().catch(() => {});
+      }));
+      box.append(acts); zone.prepend(box);
+    })));
+    zone.append(gr);
+  }
+});
+
+/* ---------- 50 · Mes mots d'hier ---------- */
+REG({
+  id: 'revoir-demain', numero: 50, nom: { fr: 'Mes mots d\u2019hier', ar: 'كلمات الأمس' }, icone: '🔁', categorie: 'langues',
+  consigne: 'Voici les mots que vous avez appris hier. Touchez « Voir l\u2019arabe » pour les revoir, puis écoutez-les.',
+  meta: 'Révision des mots appris la veille',
+  stockage: ['sour-mots'],
+  ouvrir(vue) {
+    titre(vue, '🔁 Mes mots d\u2019hier');
+    const hier = new Date(Date.now() - 864e5).toISOString().slice(0, 10);
+    const mots = LS.get('sour-mots', []).filter(m => m.date === hier);
+    if (!mots.length) { note(vue, 'Aucun mot appris hier. Apprenez des mots dans « Mots de la maison » aujourd\u2019hui, ils seront là demain.', 'info'); return }
+    const gr = el('div', { className: 'cards' });
+    mots.forEach(m => {
+      const row = el('div', { className: 'brow' });
+      row.append(el('p', { textContent: m.fr }));
+      const ar = el('p', { className: 'ar', dir: 'rtl', textContent: '…', style: 'display:none' });
+      const acts = el('div', { className: 'tools' });
+      acts.append(bigBtn('👁 Voir l\u2019arabe', 'primary', () => { ar.style.display = ''; ar.textContent = m.ar }));
+      acts.append(bigBtn('🔊 Écouter', 'ghost', () => say(m.ar, 'ar')));
+      row.append(ar, acts); gr.append(row);
+    });
+    vue.append(gr);
+  }
+});
+})();

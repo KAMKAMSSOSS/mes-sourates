@@ -120,33 +120,95 @@ button:disabled{opacity:.45}
 #argent-actions { display: flex; flex-wrap: wrap; gap: .55em; }
 #argent-actions button { max-width: 100%; padding: .45em .7em; }
 #argent-actions button:disabled { opacity: .7; cursor: default; }
+/* ---- v2.0.0 : tailles minimales garanties dans les vues d'applis (texte >= 24 px, boutons >= 72 px) ---- */
+.big{min-height:72px;font-size:24px}
+@media(max-width:600px){.big{font-size:24px;min-height:72px}}
+.appvue,.appvue *{font-size:24px!important}
+.appvue .ar,.appvue .ar *{font-size:30px!important;line-height:1.9}
+.appvue button{min-height:72px!important;min-width:72px!important}
+.appvue img,.appvue video,.appvue canvas{max-width:100%;height:auto}
+.appvue{overflow-wrap:anywhere}
+.appbar{display:flex;align-items:center;gap:14px;flex-wrap:wrap;border-bottom:2px solid var(--line);padding-bottom:12px;margin-bottom:16px}
+.appbar .consigne{flex:1 1 240px;margin:0;color:var(--soft)}
+.brow{background:var(--paper);border:2px solid var(--line);border-radius:22px;padding:18px 20px;margin-bottom:16px}
+.brow-tete{display:flex;gap:14px;align-items:center}
+.brow-tete .ico{font-size:44px}
+.brow-tete strong{display:block;font-size:26px}
+.betat{color:var(--soft)}
+.bmeta{color:var(--soft);margin:10px 0 0}
+.bpage{align-self:center;font-weight:700;color:var(--lapis2)}
+/* ---- v2.0.1 : bibliothèque compacte (3 par ligne), fiche, bouton Retour flottant ---- */
+.bcat{margin:18px 0 8px;font-size:22px;color:var(--lapis2)}
+.bgrille{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.btile{display:flex;flex-direction:column;background:var(--paper);border:2px solid var(--line);border-radius:18px;padding:6px;gap:6px}
+.btile.inst{border-color:var(--ok)}
+.btile button{font:inherit;cursor:pointer;color:inherit}
+.btile-haut{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:2px;background:transparent;border:0;padding:4px 0}
+.bico{font-size:40px;line-height:1.2}
+.bnom{font-size:17px;font-weight:700;line-height:1.2;text-align:center;overflow-wrap:break-word;hyphens:auto}
+@media(max-width:500px){.bnom{font-size:15px}.btile{padding:4px}}
+.btile-act{min-height:52px;border-radius:12px;border:2px solid var(--line);background:var(--paper);font-size:17px!important;font-weight:700;padding:4px}
+.btile-act.plein{background:var(--lapis);border-color:var(--lapis);color:#fff!important}
+.voile{position:fixed;inset:0;z-index:8;background:rgba(29,27,22,.55);display:flex;align-items:flex-end;justify-content:center;padding:16px}
+.feuille{background:var(--bg);border-radius:26px;padding:20px;width:100%;max-width:640px;max-height:90vh;overflow:auto;font-size:24px}
+.feuille .big{flex:1 1 220px}
+#retour-fab{position:fixed;left:max(14px,env(safe-area-inset-left));bottom:max(18px,env(safe-area-inset-bottom));z-index:6;min-width:170px;min-height:84px;border-radius:42px;border:3px solid #fff;background:var(--lapis);color:#fff;font:inherit;font-size:28px;font-weight:700;box-shadow:0 6px 18px rgba(0,0,0,.35);cursor:pointer}
 </style>
 </head>
 <body>
 <div class="lock" id="lock" hidden><h2>Code d'accès</h2><p class="lead" style="text-align:center">Tapez le code donné par votre fils. On ne le demande qu'une fois.</p><div class="dots" id="dots"></div><div class="err" id="lerr"></div><div class="keys" id="keys"></div></div>
 <header>
   <h1 id="title">Mes sourates</h1>
-  <button id="home" hidden>Accueil</button>
+  <button id="home" hidden data-role="retour">Accueil</button>
 </header>
 <main>
-  <!-- ACCUEIL -->
-  <section class="view on" id="v-home">
+  <!-- ACCUEIL : uniquement les favoris (tuiles) -->
+  <section class="view on appvue" id="v-home">
     <h2>Assalamou alaykoum</h2>
-    <p class="lead">Que voulez-vous apprendre aujourd'hui ?</p>
-    <div class="cards subj">
-      <button class="card" id="go-coran"><span class="ico">📖</span><span class="fr">Apprentissage du Coran</span><span class="meta">Écrire les sourates avec le stylet, de mémoire ou en recopiant</span></button>
-      <button class="card" id="go-fr"><span class="ico">🇫🇷</span><span class="fr">Apprentissage du français</span><span class="meta">Écouter, lire et écrire le français, pas à pas</span></button>
-      <button class="card" id="go-en"><span class="ico">🇬🇧</span><span class="fr">Apprentissage de l'anglais</span><span class="meta">Écouter, répéter et écrire, une séance par jour</span></button>
-      <button class="card" id="go-ar"><span class="ico">🌙</span><span class="fr">Apprentissage de l'arabe</span><span class="meta">Lettres, mots et phrases, une séance par jour</span></button>
-      <button class="card" id="go-sp"><span class="ico">🧘‍♀️</span><span class="fr">Bouger chaque jour</span><span class="meta">Mouvements doux avec un guide, assise ou debout</span></button>
-      <button class="card" id="go-ki"><span class="ico">🌿</span><span class="fr">Kiné douce</span><span class="meta">Exercices lents pour les jambes, le dos et les bras</span></button>
-      <button class="card" type="button" id="argent-carte" hidden><span class="ico" aria-hidden="true">💶</span><span class="fr">Argent</span><span class="meta">Voir le solde des comptes</span></button>
+    <p class="lead">Que voulez-vous faire aujourd'hui ?</p>
+    <div class="cards subj" id="tuiles"></div>
+    <p class="lead" id="tuiles-vide" hidden>Aucune appli sur l'accueil pour le moment : ouvrez la Bibliothèque pour en installer.</p>
+    <div class="tools" style="margin-top:18px">
+      <button class="big primary" id="go-biblio" type="button">📚 Bibliothèque</button>
+      <button class="big ghost" id="go-aide" type="button">❓ Aide</button>
+      <button class="big ghost" id="go-voix" type="button" hidden>🎙 Parler à l'appli</button>
+    </div>
+    <!-- déclencheurs cachés : les modules existants s'y branchent encore -->
+    <div hidden aria-hidden="true">
+      <button class="card" id="go-coran" type="button">Coran</button>
+      <button class="card" id="go-fr" type="button">Français</button>
+      <button class="card" id="go-en" type="button">Anglais</button>
+      <button class="card" id="go-ar" type="button">Arabe</button>
+      <button class="card" id="go-sp" type="button">Bouger</button>
+      <button class="card" id="go-ki" type="button">Kiné</button>
+      <button class="card" id="argent-carte" type="button">Argent</button>
     </div>
     <p class="ver">Version <span id="ver"></span> · <button class="ghost" id="opset" style="font:inherit;font-size:15px;border-radius:10px;padding:6px 12px">Réglages</button></p>
   </section>
 
+  <!-- BIBLIOTHÈQUE : toutes les applis, installer / désinstaller / favori -->
+  <section class="view" id="v-biblio">
+    <h2>📚 Bibliothèque</h2>
+    <p class="lead">Touchez « Installer » pour ajouter une appli. Touchez son dessin pour en savoir plus.</p>
+    <div id="biblio-liste"></div>
+    <div class="tools" id="biblio-pages" style="justify-content:center"></div>
+  </section>
+
+  <!-- AIDE -->
+  <section class="view" id="v-aide">
+    <h2>❓ Aide</h2>
+    <p class="lead">Voici comment utiliser l'application.</p>
+    <div class="cards">
+      <div class="card"><span class="fr">Les grosses tuiles</span><span class="meta">Ce sont vos applis préférées. Touchez une tuile pour l'ouvrir. Le bouton « Accueil » en haut revient ici.</span></div>
+      <div class="card"><span class="fr">Le micro vert 🎤</span><span class="meta">En bas de l'accueil, il enregistre un message vocal. Retrouvez tous les messages dans « Mes audios ».</span></div>
+      <div class="card"><span class="fr">La Bibliothèque 📚</span><span class="meta">Toutes les applis existent ici. « Installer » ajoute une appli sur l'accueil, « Désinstaller » la retire sans rien effacer.</span></div>
+      <div class="card"><span class="fr">🔊 Répéter</span><span class="meta">Dans chaque appli, ce bouton répète la consigne à voix haute.</span></div>
+      <div class="card"><span class="fr">Réglages ⚙️</span><span class="meta">En bas de l'accueil, pour la personne qui installe l'appli (code demandé une seule fois).</span></div>
+    </div>
+  </section>
+
   <!-- CORAN : LISTE DES SOURATES -->
-  <section class="view" id="v-coran">
+  <section class="view appvue" id="v-coran" data-vue="coran">
     <h2>Mes sourates</h2>
     <div id="cn"></div>
   </section>
@@ -250,7 +312,7 @@ button:disabled{opacity:.45}
 <script src="coran-audio.js"></script>
 <script>
 {
-const VERSION='1.9.1';
+const VERSION='2.0.1';
 const SURAHS=window.CORAN||[];
 const BRAVO=['Bravo, c\'est parfait ! 🌟','Magnifique, tout est juste !','Machallah, très bien écrit !','Excellent, continuez comme ça !','Parfait, qu\'Allah vous facilite !'];
 const COURAGE=['Presque ! Regardez les mots en couleur et réessayez.','Très bon effort. Encore un petit essai ?','Vous avancez bien. On recommence ce verset ?','Pas de souci, on apprend en recommençant.'];
@@ -600,6 +662,7 @@ if('serviceWorker' in navigator&&location.protocol==='https:'){const had=!!navig
 fetch('index.html?v='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const VERSION='([0-9.]+)'/);if(m&&m[1]!==VERSION&&!sessionStorage.getItem('sour-rv')){sessionStorage.setItem('sour-rv','1');(navigator.serviceWorker&&navigator.serviceWorker.getRegistration?navigator.serviceWorker.getRegistration():Promise.resolve()).then(r=>r&&r.update()).finally(()=>setTimeout(()=>location.reload(),600))}}).catch(()=>{});
 }
 </script>
+<script src="socle.js"></script>
 <script src="coran-nav.js"></script>
 <script src="francais.js"></script>
 <script src="anglais-data.js"></script>
@@ -615,5 +678,7 @@ fetch('index.html?v='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{
 <script src="aide.js"></script>
 <script src="aide-gloses.js"></script>
 <script src="sauvegarde.js"></script>
+<script src="apps-foi.js"></script>
+<script src="apps-vie.js"></script>
 </body>
 </html>
