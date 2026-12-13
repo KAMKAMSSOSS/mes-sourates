@@ -184,7 +184,7 @@ REG({
     titre(vue, '🤲 L\u2019invocation du moment');
     const gr = el('div', { className: 'cards subj' });
     MOMENTS.forEach(mo => gr.append(cardBtn(mo.m.split(' ')[0], mo.m.slice(mo.m.indexOf(' ') + 1), mo.fr, () => {
-      const zone = vue.querySelector('.moment-zone') || vue.append(el('div', { className: 'moment-zone' }));
+      let zone = vue.querySelector('.moment-zone'); if (!zone) { zone = el('div', { className: 'moment-zone' }); vue.querySelector('h2').after(zone) }
       zone.replaceChildren();
       const row = el('div', { className: 'brow' });
       row.append(el('h3', { textContent: mo.m }), el('p', { textContent: mo.fr }), el('p', { className: 'ar', dir: 'rtl', textContent: mo.ar }));
