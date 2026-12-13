@@ -45,9 +45,9 @@ const MICRO='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 14a3 3 0 0
 const fab=el('button',{type:'button',id:'au-fab',innerHTML:MICRO});fab.setAttribute('aria-label','Enregistrer un message vocal');
 home.append(fab);
 if(window.SOURATES){
- window.SOURATES.register({id:'audios',numero:6,nom:{fr:'Mes audios',ar:'تسجيلاتي'},icone:'🎧',categorie:'famille',
+ window.SOURATES.register({id:'audios',numero:6,nom:{fr:'Mes audios',ar:'تَسْجِيلَاتِي'},icone:'🎧',categorie:'famille',
   consigne:'Touchez le gros bouton vert avec le micro, en bas de l\u2019accueil, pour enregistrer un message. Retrouvez tous vos messages ici : écoutez-les, lisez leur texte, partagez-les ou supprimez-les.',
-  consigneAr:'المسِ الزرّ الأخضر الكبير الذي فيه الميكروفون في أسفل الصفحة لتسجيل رسالة. تجد كل رسائلك هنا: استمع إليها واقرأ نصّها.',
+  consigneAr:'اِلْمَسِي الزِّرَّ الْأَخْضَرَ الْكَبِيرَ الَّذِي فِيهِ الْمِيكْرُوفُونُ فِي أَسْفَلِ الصَّفْحَةِ لِتَسْجِيلِ رِسَالَةٍ. تَجِدِينَ كُلَّ رَسَائِلِكِ هُنَا: اِسْتَمِعِي إِلَيْهَا وَاقْرَئِي نَصَّهَا.',
   meta:'Messages vocaux et leur texte',stockage:['sour-audios'],vueId:'v-audios',ouvrir(){ouvrir()}});
 }else{
  const carte=el('button',{type:'button',className:'card',id:'au-carte-accueil'});

@@ -138,7 +138,7 @@ function accueil(vue, voix) {
 }
 
 window.SOURATES.register({
-  id: 'tajwid', numero: null, nom: { fr: 'Mon Tajwîd', ar: 'التجويد' }, icone: '🎙️', categorie: 'foi',
+  id: 'tajwid', numero: null, nom: { fr: 'Mon Tajwîd', ar: 'التَّجْوِيد' }, icone: '🎙️', categorie: 'foi',
   consigne: 'Touchez un dessin pour revoir la leçon.',
   meta: 'Mes cours de tajwîd, une règle par page',
   stockage: ['taj-prog'],
