@@ -34,14 +34,16 @@ async function etat() {
 
 let message = '', ouvert = false;
 async function enregistrer(valeur) {
-  const c = String(valeur || '').trim();
-  if (c.length < 20) { message = 'Ce n’est pas la clé entière. Recopiez-la depuis la page Google.'; return peindre() }
+  /* on retrouve la clé même si on a copié des guillemets, des espaces ou un morceau de phrase autour */
+  const texte = String(valeur || '');
+  const c = (texte.match(/AIza[\w-]{30,}|AQ\.[\w.-]{20,}/) || [texte.replace(/[\s"'«»]/g, '')])[0];
+  if (c.length < 20 || /[^\x21-\x7e]|^https?:/.test(c)) { message = 'Ce qui a été copié n’est pas la clé. Sur la page Google, touchez « Copier » à côté de la clé.'; return peindre() }
   message = 'Vérification…'; peindre();
   try {
     if (relais) {
       const r = await origine('/gemini/cle', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ cle: c, compte: choisi }) });
-      const j = await r.json();
-      if (!j.ok) throw new Error(j.code);
+      const j = await r.json().catch(() => ({ code: 'pc1' }));
+      if (!j.ok) throw new Error(j.code || 'pc1');
       const local = cfg(); if (local) local.key = '';
       try { const s = JSON.parse(localStorage.getItem('sour-cfg') || '{}'); delete s.key; localStorage.setItem('sour-cfg', JSON.stringify(s)) } catch (e) {}
       message = '✅ Gemini est activé pour tous les appareils.'; ouvert = false;
@@ -52,7 +54,10 @@ async function enregistrer(valeur) {
     const local = cfg(); local.key = c;
     const s = JSON.parse(localStorage.getItem('sour-cfg') || '{}'); s.key = c; localStorage.setItem('sour-cfg', JSON.stringify(s));
     message = '✅ Gemini est activé sur cet appareil.'; ouvert = false;
-  } catch (e) { message = e.message === 'refusee' ? 'Google refuse cette clé. Recommencez.' : 'La vérification n’a pas marché. Vérifiez internet.' }
+  } catch (e) {
+    message = { refusee: 'Google refuse cette clé. Recopiez-la depuis la page Google.', forme: 'Ce qui a été copié n’est pas la clé. Recopiez-la.',
+      service: 'Google ne répond pas pour le moment. Réessayez dans une minute.', pc1: 'PC1 ne répond pas. Vérifiez qu’il est allumé.' }[e.message] || 'La connexion a été coupée. Vérifiez internet et Tailscale.';
+  }
   peindre();
 }
 function autoriser() {
@@ -89,15 +94,19 @@ function peindre() {
     }));
     if (ouvert) k.push(el('p', { textContent: 'Clé à coller pour : ' + comptes[choisi].nom }));
   }
-  if (actif_ou_local && !ouvert) k.push(btn('Changer la clé', 'ghost', autoriser));  else {
-    k.push(btn('✨ Autoriser Gemini', 'primary', autoriser),
-      el('p', { textContent: '1. La page Google s’ouvre. 2. Connectez-vous, touchez « Créer une clé API », puis « Copier ». 3. Revenez ici et touchez « Coller ».' }));
-    const champ = el('input', { type: 'password', id: 'gm-champ', placeholder: 'La clé se colle ici', autocomplete: 'off' });
+  if (actif_ou_local && !ouvert) k.push(btn('Changer la clé', 'ghost', autoriser));
+  else if (!ouvert && comptes.length) k.push(el('p', { textContent: 'Touchez votre compte. La page Google s’ouvre : créez la clé, copiez-la, puis revenez ici.' }));
+  else if (!ouvert) k.push(btn('✨ Autoriser Gemini', 'primary', autoriser));
+  else {
+    const coller = btn('📋 Coller la clé', 'primary', async () => {
+      try { await enregistrer(await navigator.clipboard.readText()) } catch (e) { message = 'Maintenez le doigt dans la case ci-dessous, puis choisissez « Coller ».'; peindre() }
+    });
+    coller.style.cssText = 'display:block;width:100%;margin-top:14px;min-height:110px;font-size:30px';
+    const champ = el('input', { type: 'password', id: 'gm-champ', placeholder: '… ou collez la clé ici', autocomplete: 'off' });
     champ.addEventListener('paste', () => setTimeout(() => enregistrer(champ.value), 50));
     champ.addEventListener('change', () => enregistrer(champ.value));
-    k.push(champ, btn('📋 Coller', 'ghost', async () => {
-      try { await enregistrer(await navigator.clipboard.readText()) } catch (e) { message = 'Maintenez le doigt dans la case puis choisissez « Coller ».'; peindre() }
-    }));
+    k.push(el('p', { textContent: 'Sur la page Google : « Créer une clé API », puis « Copier ». Revenez ici et touchez le gros bouton.' }),
+      coller, champ, btn('Rouvrir la page Google', 'ghost', autoriser));
   }
   if (message) k.push(el('p', { className: 'msg on info', textContent: message }));
   if (relais === false) k.push(el('p', { textContent: 'Le partage entre appareils n’est pas encore activé sur PC1 : la clé restera sur cet appareil.' }));
