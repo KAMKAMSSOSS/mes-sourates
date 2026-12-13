@@ -1,4 +1,4 @@
-const C='sourates-v2.0.11';
+const C='sourates-v2.0.12';
 const SHELL=['./','index.html','manifest.webmanifest','icon-192.png','icon-512.png','socle.js','francais.js','coran-data.js','coran-audio.js','coran-nav.js','anglais-data.js','anglais.js','arabe.js','corps.js','sport.js','kine.js','sauvegarde.js','voix.js','argent.js','audios.js','confort.js','aide.js','aide-gloses.js','apps-foi.js','apps-vie.js','tajwid-data.js','tajwid.js','taj-r1-p1.jpg','taj-r1-p2.jpg','taj-r1.pdf','taj-c1-p1.jpg','taj-c1-p2.jpg','taj-c1-p3.jpg','taj-c1-p4.jpg','taj-c1.pdf','horsligne.js','suivi.js','epaule.js','gemini.js','sw.js','trad-de.js','trad-en.js','trad-es.js','trad-fr.js','trad-tk.js','trad-tr.js','trad-ur.js'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>Promise.all(SHELL.map(u=>fetch(u,{cache:'reload'}).then(r=>{if(!r.ok)throw new Error(u);return c.put(u,r)})))));self.skipWaiting()});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k.startsWith('sourates-')&&k!==C).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
