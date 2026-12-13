@@ -43,3 +43,19 @@ window.TAJWID_COURS = [{
     ] }
   ]
 }];
+
+/* rappel reçu le 13 décembre : texte arabe d'origine, français simplifié, et le document à lire en entier */
+window.TAJWID_COURS.push({
+  id: 'r1', titre: 'Rappel', date: '13 décembre',
+  pdf: { fichier: 'taj-r1.pdf', pages: ['taj-r1-p1.jpg', 'taj-r1-p2.jpg'], nom: 'Le rappel en PDF' },
+  chapitres: [{ id: 'coran', ico: '💚', titre: 'La douceur du Coran', fiches: [
+    { t: 'Le Coran fait du bien', ico: '✨', fr: ['Lire le Coran, ce n’est pas seulement lire des mots.', 'C’est une nourriture pour l’âme.', 'C’est un remède pour le cœur.', 'C’est une lumière dans les moments difficiles.'],
+      dua: 'تلاوة القرآن ليست مجرد قراءة كلمات، بل غذاء للروح، وشفاء للصدور ونور يُبدد ظلمات الحياة.' },
+    { t: 'La paix du cœur', ico: '🤍', fr: ['Chaque lettre lue réveille le cœur.', 'Elle vous rapproche d’Allah et vous élève.', 'Le Coran donne une paix que rien d’autre ne donne.'],
+      dua: 'كل حرفٍ يُتلى يُحيي القلب، ويقربك الى الله، ويرفعك درجات. من ذاق حلاوة التلاوة، أدرك أن في القرآن سكينة لا تعادلها سكينة، وأن في آياته سرًّا لا يُدركه إلا من خالطت أنفاسه أنوار الوحي.' },
+    { t: 'Un peu chaque jour', ico: '📖', fr: ['Mes chères sœurs, gardez votre lecture de chaque jour.', 'Les occupations ne finissent jamais.', 'Prenez un moment pour Allah.', 'Le Coran met la bénédiction dans la vie et dans le temps.'],
+      dua: 'حافظوا على وردكم اليومى ياحبيبات فالدنيا لاتنتهى ولا تنقضى مشغلاتها انتزعوا اوقاتا من يومكم لطاعه الله وفرغوا قلوبكم لكتابه فالقران بركه للاعمار والاوقات.' },
+    { t: 'L’invocation', ico: '🤲', fr: ['Qu’Allah nous aide à nous préparer pour l’Au-delà, avec un cœur digne de Le rencontrer.'],
+      dua: 'ثبتكن الله على الخير، ونساله تعالى ان يعيننا على التوفيق للاستعداد للاخره بقلوب تليق بلقاءه سبحانه.' }
+  ] }]
+});
