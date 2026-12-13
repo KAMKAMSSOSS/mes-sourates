@@ -22,6 +22,11 @@ document.head.append(el('style', { textContent: `
 .tj-points i{width:44px;height:44px;border-radius:50%;border:4px solid var(--tj,var(--lapis));background:transparent}
 .tj-points i.on{background:var(--tj,var(--lapis))}
 .appvue .tj-page{text-align:center;color:var(--soft);margin:14px 0 0}
+.appvue .tj-doc{overflow:auto;border:2px solid var(--line);border-radius:14px;margin-top:14px;background:#fcfbf7}
+.appvue .tj-doc img{display:block;width:100%;max-width:none}
+.appvue .tj-doc.grand img{width:230%}
+.appvue a.big{text-decoration:none;width:100%;margin-top:14px}
+.appvue .tj-pdf{width:100%;margin-bottom:12px}
 ` }));
 
 let minuteurs = [];
@@ -95,13 +100,34 @@ function chapitre(vue, cours, ch, voix) {
   scrollTo(0, 0);
 }
 
+/* le document du cours, page par page (images : lisibles sur la tablette et sans internet) */
+function document_(vue, cours) {
+  taire();
+  const docs = cours.pdf.pages.map((src, k) => el('div', { className: 'tj-doc' }, el('img', { src, alt: cours.titre + ', page ' + (k + 1) })));
+  const loupe = btn('🔍 Agrandir', 'primary', () => {
+    const g = !docs[0].classList.contains('grand');
+    docs.forEach(d => d.classList.toggle('grand', g));
+    loupe.textContent = g ? '🔍 Voir la page entière' : '🔍 Agrandir';
+  });
+  const lien = el('a', { className: 'big ghost', href: cours.pdf.fichier, textContent: '⬇ Garder le PDF' });
+  lien.setAttribute('download', cours.titre + ' Tajwid.pdf');
+  vue.querySelector('.tj-corps').replaceChildren(el('div', { className: 'tools' }, loupe), ...docs, lien);
+  scrollTo(0, 0);
+}
+
 function accueil(vue, voix) {
   taire();
   const corps = vue.querySelector('.tj-corps');
   corps.replaceChildren();
   (window.TAJWID_COURS || []).forEach(cours => {
     corps.append(el('h3', { className: 'bcat', textContent: cours.titre + ' · ' + cours.date }));
+    if (cours.pdf) {
+      const p = el('button', { type: 'button', className: 'card tj-pdf' }, el('span', { className: 'ico', textContent: '📄' }), el('span', { className: 'fr', textContent: 'Le cours en PDF' }));
+      p.addEventListener('click', () => document_(vue, cours));
+      corps.append(el('div', { className: 'cards subj' }, p));
+    }
     const grille = el('div', { className: 'cards subj' });
+    grille.style.marginTop = '12px';
     cours.chapitres.forEach(ch => {
       const c = el('button', { type: 'button', className: 'card' }, el('span', { className: 'ico', textContent: ch.ico }), el('span', { className: 'fr', textContent: ch.titre }));
       c.addEventListener('click', () => chapitre(vue, cours, ch, voix));

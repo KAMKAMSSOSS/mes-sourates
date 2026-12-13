@@ -3,6 +3,7 @@
    Autre texte arabe : {ar:'…'}. Textes à faire relire par la professeure. */
 window.TAJWID_COURS = [{
   id: 'c1', titre: 'Cours 1', date: '5 décembre',
+  pdf: { fichier: 'taj-c1.pdf', pages: ['taj-c1-p1.jpg', 'taj-c1-p2.jpg', 'taj-c1-p3.jpg', 'taj-c1-p4.jpg'] },
   chapitres: [
     { id: 'base', ico: '📖', titre: 'C’est quoi ?', fiches: [
       { t: 'Le Coran', fr: ['Le Coran est la parole d’Allah.', 'Il a été donné au Prophète Mohammed, paix et salut sur lui.', 'Le lire est une belle adoration.'], ar: 'الْقُرْآنُ الْكَرِيمُ' },
