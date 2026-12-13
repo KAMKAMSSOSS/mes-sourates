@@ -14,35 +14,35 @@ const LS={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.par
    pic : true si les images suffisent à reconnaître le mot (sinon, à l'écoute, on choisit parmi des mots écrits) */
 const NOTIONS=[
  {id:'salut',ic:'👋',t:'Se présenter',sub:'Bonjour, merci, au revoir',pic:false,items:[
-  {f:'Bonjour',p:'☀️',a:'صباح الخير'},{f:'Bonsoir',p:'🌙',a:'مساء الخير'},{f:'Merci',p:'🙏',a:'شكرا'},
-  {f:"S'il vous plaît",p:'🤲',a:'من فضلك'},{f:'Au revoir',p:'👋',a:'مع السلامة'},{f:'Oui',p:'👍',a:'نعم'},{f:'Non',p:'👎',a:'لا'},
-  {f:'Comment ça va ?',p:'🙂',a:'كيف حالك؟'},{f:'Ça va bien, merci.',p:'😊',a:'بخير، شكرا'},{f:"Je m'appelle Amina.",p:'🙋‍♀️',a:'اسمي أمينة'}]},
+  {f:'Bonjour',p:'☀️',a:'صَبَاحُ الْخَيْر'},{f:'Bonsoir',p:'🌙',a:'مَسَاءُ الْخَيْر'},{f:'Merci',p:'🙏',a:'شُكْراً'},
+  {f:"S'il vous plaît",p:'🤲',a:'مِنْ فَضْلِكِ'},{f:'Au revoir',p:'👋',a:'مَعَ السَّلَامَة'},{f:'Oui',p:'👍',a:'نَعَم'},{f:'Non',p:'👎',a:'لَا'},
+  {f:'Comment ça va ?',p:'🙂',a:'كَيْفَ حَالُكِ؟'},{f:'Ça va bien, merci.',p:'😊',a:'بِخَيْرٍ، شُكْراً'},{f:"Je m'appelle Amina.",p:'🙋‍♀️',a:'اِسْمِي أَمِينَة'}]},
  {id:'sons',ic:'🔤',t:'Les sons pour lire',sub:'ch, ou, oi, an… avec des images',pic:true,items:[
-  {f:'le chat',h:'ch',p:'🐱',a:'القط'},{f:'le loup',h:'ou',p:'🐺',a:'الذئب'},{f:'le poisson',h:'oi',p:'🐟',a:'السمكة'},
-  {f:'le gâteau',h:'eau',p:'🎂',a:'الكعكة'},{f:'le lapin',h:'in',p:'🐰',a:'الأرنب'},{f:'la lune',h:'u',p:'🌙',a:'القمر'},
-  {f:'la maison',h:'ai',p:'🏠',a:'البيت'},{f:'le vélo',h:'é',p:'🚲',a:'الدراجة'},{f:'le soleil',h:'eil',p:'☀️',a:'الشمس'},{f:'la maman',h:'an',p:'🤱',a:'الأم'}]},
+  {f:'le chat',h:'ch',p:'🐱',a:'الْقِطّ'},{f:'le loup',h:'ou',p:'🐺',a:'الذِّئْب'},{f:'le poisson',h:'oi',p:'🐟',a:'السَّمَكَة'},
+  {f:'le gâteau',h:'eau',p:'🎂',a:'الْكَعْكَة'},{f:'le lapin',h:'in',p:'🐰',a:'الْأَرْنَب'},{f:'la lune',h:'u',p:'🌙',a:'الْقَمَر'},
+  {f:'la maison',h:'ai',p:'🏠',a:'الْبَيْت'},{f:'le vélo',h:'é',p:'🚲',a:'الدَّرَّاجَة'},{f:'le soleil',h:'eil',p:'☀️',a:'الشَّمْس'},{f:'la maman',h:'an',p:'🤱',a:'الْأُمّ'}]},
  {id:'famille',ic:'👨‍👩‍👧',t:'La famille',sub:'Ma mère, mon fils, ma fille…',pic:false,items:[
-  {f:'ma mère',p:'👵',a:'أمي'},{f:'mon père',p:'👴',a:'أبي'},{f:'mon mari',p:'🧔',a:'زوجي'},{f:'mon fils',p:'👦',a:'ابني'},
-  {f:'ma fille',p:'👧',a:'ابنتي'},{f:'mon frère',p:'👨',a:'أخي'},{f:'ma sœur',p:'👩',a:'أختي'},{f:'mes enfants',p:'👧👦',a:'أولادي'},{f:'le bébé',p:'👶',a:'الرضيع'}]},
+  {f:'ma mère',p:'👵',a:'أُمِّي'},{f:'mon père',p:'👴',a:'أَبِي'},{f:'mon mari',p:'🧔',a:'زَوْجِي'},{f:'mon fils',p:'👦',a:'اِبْنِي'},
+  {f:'ma fille',p:'👧',a:'اِبْنَتِي'},{f:'mon frère',p:'👨',a:'أَخِي'},{f:'ma sœur',p:'👩',a:'أُخْتِي'},{f:'mes enfants',p:'👧👦',a:'أَوْلَادِي'},{f:'le bébé',p:'👶',a:'الرَّضِيع'}]},
  {id:'nombres',ic:'🔢',t:'Les nombres',sub:'Compter de 1 à 10, puis 20, 50, 100',pic:true,items:[
-  {f:'un',p:'1',a:'واحد'},{f:'deux',p:'2',a:'اثنان'},{f:'trois',p:'3',a:'ثلاثة'},{f:'quatre',p:'4',a:'أربعة'},{f:'cinq',p:'5',a:'خمسة'},
-  {f:'six',p:'6',a:'ستة'},{f:'sept',p:'7',a:'سبعة'},{f:'huit',p:'8',a:'ثمانية'},{f:'neuf',p:'9',a:'تسعة'},{f:'dix',p:'10',a:'عشرة'},
-  {f:'vingt',p:'20',a:'عشرون'},{f:'cinquante',p:'50',a:'خمسون'},{f:'cent',p:'100',a:'مئة'}]},
+  {f:'un',p:'1',a:'وَاحِد'},{f:'deux',p:'2',a:'اِثْنَان'},{f:'trois',p:'3',a:'ثَلَاثَة'},{f:'quatre',p:'4',a:'أَرْبَعَة'},{f:'cinq',p:'5',a:'خَمْسَة'},
+  {f:'six',p:'6',a:'سِتَّة'},{f:'sept',p:'7',a:'سَبْعَة'},{f:'huit',p:'8',a:'ثَمَانِيَة'},{f:'neuf',p:'9',a:'تِسْعَة'},{f:'dix',p:'10',a:'عَشَرَة'},
+  {f:'vingt',p:'20',a:'عِشْرُون'},{f:'cinquante',p:'50',a:'خَمْسُون'},{f:'cent',p:'100',a:'مِئَة'}]},
  {id:'jours',ic:'📅',t:'Les jours',sub:'Lundi, mardi… aujourd\'hui, demain',pic:false,items:[
-  {f:'lundi',p:'',a:'الاثنين'},{f:'mardi',p:'',a:'الثلاثاء'},{f:'mercredi',p:'',a:'الأربعاء'},{f:'jeudi',p:'',a:'الخميس'},
-  {f:'vendredi',p:'',a:'الجمعة'},{f:'samedi',p:'',a:'السبت'},{f:'dimanche',p:'',a:'الأحد'},{f:"aujourd'hui",p:'📍',a:'اليوم'},{f:'demain',p:'➡️',a:'غدا'}]},
+  {f:'lundi',p:'',a:'الِاثْنَيْن'},{f:'mardi',p:'',a:'الثُّلَاثَاء'},{f:'mercredi',p:'',a:'الْأَرْبِعَاء'},{f:'jeudi',p:'',a:'الْخَمِيس'},
+  {f:'vendredi',p:'',a:'الْجُمُعَة'},{f:'samedi',p:'',a:'السَّبْت'},{f:'dimanche',p:'',a:'الْأَحَد'},{f:"aujourd'hui",p:'📍',a:'الْيَوْم'},{f:'demain',p:'➡️',a:'غَداً'}]},
  {id:'courses',ic:'🛒',t:'Les courses',sub:'Au marché, au magasin',pic:true,items:[
-  {f:'le pain',p:'🥖',a:'الخبز'},{f:'le lait',p:'🥛',a:'الحليب'},{f:'les œufs',p:'🥚',a:'البيض'},{f:'les pommes',p:'🍎',a:'التفاح'},
-  {f:'les tomates',p:'🍅',a:'الطماطم'},{f:'la viande',p:'🥩',a:'اللحم'},{f:'le poisson',p:'🐟',a:'السمك'},{f:"l'eau",p:'💧',a:'الماء'},
-  {f:'Combien ça coûte ?',p:'💶',a:'بكم هذا؟'},{f:'Un kilo, s\'il vous plaît.',p:'⚖️',a:'كيلو من فضلك'}]},
+  {f:'le pain',p:'🥖',a:'الْخُبْز'},{f:'le lait',p:'🥛',a:'الْحَلِيب'},{f:'les œufs',p:'🥚',a:'الْبَيْض'},{f:'les pommes',p:'🍎',a:'التُّفَّاح'},
+  {f:'les tomates',p:'🍅',a:'الطَّمَاطِم'},{f:'la viande',p:'🥩',a:'اللَّحْم'},{f:'le poisson',p:'🐟',a:'السَّمَك'},{f:"l'eau",p:'💧',a:'الْمَاء'},
+  {f:'Combien ça coûte ?',p:'💶',a:'بِكَمْ هَذَا؟'},{f:'Un kilo, s\'il vous plaît.',p:'⚖️',a:'كِيلُو مِنْ فَضْلِكَ'}]},
  {id:'sante',ic:'🩺',t:'Chez le médecin',sub:'Dire où on a mal',pic:true,items:[
-  {f:'le médecin',p:'🧑‍⚕️',a:'الطبيب'},{f:'la pharmacie',p:'💊',a:'الصيدلية'},{f:"l'hôpital",p:'🏥',a:'المستشفى'},
-  {f:"J'ai mal à la tête.",p:'🤕',a:'رأسي يؤلمني'},{f:"J'ai mal au ventre.",p:'🤢',a:'بطني يؤلمني'},{f:"J'ai de la fièvre.",p:'🤒',a:'عندي حمى'},
-  {f:"J'ai rendez-vous.",p:'📋',a:'عندي موعد'},{f:"J'ai mal aux dents.",p:'🦷',a:'أسناني تؤلمني'}]},
+  {f:'le médecin',p:'🧑‍⚕️',a:'الطَّبِيب'},{f:'la pharmacie',p:'💊',a:'الصَّيْدَلِيَّة'},{f:"l'hôpital",p:'🏥',a:'الْمُسْتَشْفَى'},
+  {f:"J'ai mal à la tête.",p:'🤕',a:'رَأْسِي يُؤْلِمُنِي'},{f:"J'ai mal au ventre.",p:'🤢',a:'بَطْنِي يُؤْلِمُنِي'},{f:"J'ai de la fièvre.",p:'🤒',a:'عِنْدِي حُمَّى'},
+  {f:"J'ai rendez-vous.",p:'📋',a:'عِنْدِي مَوْعِد'},{f:"J'ai mal aux dents.",p:'🦷',a:'أَسْنَانِي تُؤْلِمُنِي'}]},
  {id:'aide',ic:'🆘',t:'Se débrouiller',sub:'Je ne comprends pas, répétez…',pic:true,items:[
-  {f:'Je ne comprends pas.',p:'🤷‍♀️',a:'لا أفهم'},{f:'Vous pouvez répéter ?',p:'🔁',a:'هل يمكنك أن تعيد؟'},
-  {f:"Parlez lentement, s'il vous plaît.",p:'🐢',a:'تكلم ببطء من فضلك'},{f:'Où sont les toilettes ?',p:'🚻',a:'أين المرحاض؟'},
-  {f:"J'ai besoin d'aide.",p:'🆘',a:'أحتاج إلى مساعدة'},{f:"J'habite ici.",p:'🏡',a:'أسكن هنا'},{f:'Je cherche le bus.',p:'🚌',a:'أبحث عن الحافلة'}]}
+  {f:'Je ne comprends pas.',p:'🤷‍♀️',a:'لَا أَفْهَم'},{f:'Vous pouvez répéter ?',p:'🔁',a:'هَلْ يُمْكِنُكَ أَنْ تُعِيدَ؟'},
+  {f:"Parlez lentement, s'il vous plaît.",p:'🐢',a:'تَكَلَّمْ بِبُطْءٍ مِنْ فَضْلِكَ'},{f:'Où sont les toilettes ?',p:'🚻',a:'أَيْنَ الْمِرْحَاضُ؟'},
+  {f:"J'ai besoin d'aide.",p:'🆘',a:'أَحْتَاجُ إِلَى مُسَاعَدَةٍ'},{f:"J'habite ici.",p:'🏡',a:'أَسْكُنُ هُنَا'},{f:'Je cherche le bus.',p:'🚌',a:'أَبْحَثُ عَنِ الْحَافِلَة'}]}
 ];
 const ACTS=[
  {k:'voir',t:'1. Découvrir',d:'Je regarde l\'image, j\'écoute le mot, je le lis. Doucement, autant que je veux.'},

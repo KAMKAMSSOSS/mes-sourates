@@ -16,7 +16,7 @@ const SURAH_NOM = n => { const s = SURAHS().find(x => x.n === n); return s ? s.f
 
 /* ---------- 9 · Répéter après le récitant ---------- */
 REG({
-  id: 'coran-repeter', numero: 9, nom: { fr: 'Répéter le Coran', ar: 'تكرار القرآن' }, icone: '🔁', categorie: 'foi',
+  id: 'coran-repeter', numero: 9, nom: { fr: 'Répéter le Coran', ar: 'تَكْرَارُ الْقُرْآن' }, icone: '🔁', categorie: 'foi',
   consigne: 'Choisissez une sourate, puis un verset : écoutez le récitant, puis répétez à voix haute.',
   meta: 'Écouter un verset et le répéter',
   stockage: ['sour-prog'],
@@ -51,7 +51,7 @@ REG({
 
 /* ---------- 10 · Mémoriser pas à pas (indices) ---------- */
 REG({
-  id: 'coran-indices', numero: 10, nom: { fr: 'Mémoriser pas à pas', ar: 'حفظ خطوة بخطوة' }, icone: '👁️', categorie: 'foi',
+  id: 'coran-indices', numero: 10, nom: { fr: 'Mémoriser pas à pas', ar: 'حِفْظٌ خُطْوَةً بِخُطْوَة' }, icone: '👁️', categorie: 'foi',
   consigne: 'Choisissez un verset : des mots sont cachés. Touchez un « … » pour le montrer, puis dites le verset de mémoire.',
   meta: 'Verset avec indices, mot par mot',
   stockage: ['sour-prog'],
@@ -86,7 +86,7 @@ REG({
 
 /* ---------- 11 · Mes 3 versets du jour ---------- */
 REG({
-  id: 'coran-revision', numero: 11, nom: { fr: 'Mes 3 versets du jour', ar: 'آيات اليوم' }, icone: '⭐', categorie: 'foi',
+  id: 'coran-revision', numero: 11, nom: { fr: 'Mes 3 versets du jour', ar: 'آيَاتُ الْيَوْم' }, icone: '⭐', categorie: 'foi',
   consigne: 'Voici jusqu\u2019à trois versets que vous avez déjà écrits de mémoire. Touchez « Réviser » pour les revoir aujourd\u2019hui.',
   meta: 'Révision des versets appris',
   stockage: ['sour-prog'],
@@ -117,7 +117,7 @@ REG({
 
 /* ---------- 12 · Heures de prière ---------- */
 REG({
-  id: 'prieres', numero: 12, nom: { fr: 'Heures de prière', ar: 'أوقات الصلاة' }, icone: '🕌', categorie: 'foi',
+  id: 'prieres', numero: 12, nom: { fr: 'Heures de prière', ar: 'أَوْقَاتُ الصَّلَاة' }, icone: '🕌', categorie: 'foi',
   consigne: 'Les heures de prière de votre ville seront réglées par Kamel. En attendant, demandez-les à Kamel ou regardez le calendrier de la mosquée.',
   meta: 'Horaires de prière (ville à régler)',
   stockage: ['sour-reglages'],
@@ -147,7 +147,7 @@ const ADHKAR = [
 
 /* ---------- 13 · Invocations du jour ---------- */
 REG({
-  id: 'invocations', numero: 13, nom: { fr: 'Invocations du jour', ar: 'أذكار اليوم' }, icone: '📿', categorie: 'foi',
+  id: 'invocations', numero: 13, nom: { fr: 'Invocations du jour', ar: 'أَذْكَارُ الْيَوْم' }, icone: '📿', categorie: 'foi',
   consigne: 'Touchez une invocation pour l\u2019entendre en arabe, puis répétez-la.',
   meta: 'Petites invocations à répéter',
   stockage: [],
@@ -176,7 +176,7 @@ const MOMENTS = [
   { m: '🤒 En cas de maladie', fr: 'Que Dieu te guérisse', ar: 'اللَّهُمَّ اشْفِ', av: 'Maladie' }
 ];
 REG({
-  id: 'invoc-moment', numero: 65, nom: { fr: 'L\u2019invocation du moment', ar: 'دعاء المناسبة' }, icone: '🤲', categorie: 'foi',
+  id: 'invoc-moment', numero: 65, nom: { fr: 'L\u2019invocation du moment', ar: 'دُعَاءُ الْمُنَاسَبَة' }, icone: '🤲', categorie: 'foi',
   consigne: 'Où en êtes-vous ? Touchez le moment, puis écoutez l\u2019invocation en arabe et répétez-la.',
   meta: 'L\u2019invocation adaptée au moment',
   stockage: [],
@@ -199,7 +199,7 @@ REG({
 /* ---------- 47 · Histoires des prophètes ---------- */
 const PROPHETES = ['Adam', 'Nuh (Noé)', 'Ibrahim', 'Ismaël', 'Isaac', 'Yaqub (Jacob)', 'Yusuf (Joseph)', 'Musa (Moïse)', 'Harun (Aaron)', 'Dawud (David)', 'Sulayman (Salomon)', 'Yunus (Jonas)', 'Isa (Jésus)', 'Muhammad ﷺ'];
 REG({
-  id: 'histoires-prophetes', numero: 47, nom: { fr: 'Histoires des prophètes', ar: 'قصص الأنبياء' }, icone: '📚', categorie: 'foi',
+  id: 'histoires-prophetes', numero: 47, nom: { fr: 'Histoires des prophètes', ar: 'قِصَصُ الْأَنْبِيَاء' }, icone: '📚', categorie: 'foi',
   consigne: 'Les histoires audio seront ajoutées par Kamel après validation des sources. En attendant, touchez un nom pour l\u2019entendre.',
   meta: 'Histoires en audio (sources à valider)',
   stockage: [],
@@ -214,7 +214,7 @@ REG({
 
 /* ---------- 64 · Comprendre ses sourates ---------- */
 REG({
-  id: 'coran-sens', numero: 64, nom: { fr: 'Comprendre mes sourates', ar: 'فهم سورتي' }, icone: '🔍', categorie: 'foi',
+  id: 'coran-sens', numero: 64, nom: { fr: 'Comprendre mes sourates', ar: 'فَهْمُ سُورَتِي' }, icone: '🔍', categorie: 'foi',
   consigne: 'Choisissez une sourate et un verset : touchez chaque mot arabe pour l\u2019entendre. Le sens mot à mot sera ajouté par Kamel après validation de la source.',
   meta: 'Le sens mot à mot (source à valider)',
   stockage: ['sour-prog'],
@@ -247,7 +247,7 @@ const LETTRES = [
   ['ق', 'Qaf'], ['ك', 'Kaf'], ['ل', 'Lam'], ['م', 'Mim'], ['ن', 'Nun'], ['ه', 'Ha'], ['و', 'Waw'], ['ي', 'Ya']
 ];
 REG({
-  id: 'ecriture-guidee', numero: 18, nom: { fr: 'Écrire pas à pas', ar: 'الكتابة خطوة بخطوة' }, icone: '✍️', categorie: 'langues',
+  id: 'ecriture-guidee', numero: 18, nom: { fr: 'Écrire pas à pas', ar: 'الْكِتَابَةُ خُطْوَةً بِخُطْوَة' }, icone: '✍️', categorie: 'langues',
   consigne: 'Touchez une lettre pour l\u2019entendre, puis entraînez-vous à l\u2019écrire dans le cadre avec le stylet.',
   meta: 'Lettres arabes guidées au stylet',
   stockage: [],
@@ -286,18 +286,18 @@ REG({
 
 /* ---------- 20 · Mots de la maison ---------- */
 const MOTS = [
-  ['🚪', 'la porte', 'الباب'], ['🪑', 'la chaise', 'الكرسي'], ['🛏️', 'le lit', 'السرير'], ['🪟', 'la fenêtre', 'النافذة'],
-  ['🚿', 'la douche', 'الحمام'], ['🍽️', 'l\u2019assiette', 'الطبق'], ['🥄', 'la cuillère', 'المعلقة'], ['🍞', 'le pain', 'الخبز'],
-  ['💧', 'l\u2019eau', 'الماء'], ['🧂', 'le sel', 'الملح'], ['🍚', 'le riz', 'الأرز'], ['🐔', 'le poulet', 'الدجاج'],
-  ['🐟', 'le poisson', 'السمك'], ['🥛', 'le lait', 'الحليب'], ['🍎', 'la pomme', 'التفاحة'], ['🍌', 'la banane', 'الموزة'],
-  ['🍊', 'l\u2019orange', 'البرتقالة'], ['🥕', 'la carotte', 'الجزرة'], ['🍅', 'la tomate', 'الطماطم'], ['🧅', 'l\u2019oignon', 'البصل'],
-  ['🥔', 'la pomme de terre', 'البطاطا'], ['🧀', 'le fromage', 'الجبن'], ['🍯', 'le miel', 'العسل'], ['☕', 'le café', 'القهوة'],
-  ['🫖', 'le thé', 'الشاي'], ['🚽', 'les toilettes', 'المرحاض'], ['🧴', 'le savon', 'الصابون'], ['🪞', 'le miroir', 'المرآة'],
-  ['📺', 'la télévision', 'التلفاز'], ['📱', 'le téléphone', 'الهاتف'], ['🗝️', 'la clé', 'المفتاح'], ['👞', 'les chaussures', 'الأحذية'],
-  ['🧥', 'le manteau', 'المعطف'], ['🧣', 'l\u2019écharpe', 'الوشاح'], ['🧤', 'les gants', 'القفازات'], ['🧺', 'le panier', 'السلة']
+  ['🚪', 'la porte', 'الْبَاب'], ['🪑', 'la chaise', 'الْكُرْسِي'], ['🛏️', 'le lit', 'السَّرِير'], ['🪟', 'la fenêtre', 'النَّافِذَة'],
+  ['🚿', 'la douche', 'الْحَمَّام'], ['🍽️', 'l\u2019assiette', 'الطَّبَق'], ['🥄', 'la cuillère', 'الْمِلْعَقَة'], ['🍞', 'le pain', 'الْخُبْز'],
+  ['💧', 'l\u2019eau', 'الْمَاء'], ['🧂', 'le sel', 'الْمِلْح'], ['🍚', 'le riz', 'الْأَرُزّ'], ['🐔', 'le poulet', 'الدَّجَاج'],
+  ['🐟', 'le poisson', 'السَّمَك'], ['🥛', 'le lait', 'الْحَلِيب'], ['🍎', 'la pomme', 'التُّفَّاحَة'], ['🍌', 'la banane', 'الْمَوْزَة'],
+  ['🍊', 'l\u2019orange', 'الْبُرْتُقَالَة'], ['🥕', 'la carotte', 'الْجَزَرَة'], ['🍅', 'la tomate', 'الطَّمَاطِم'], ['🧅', 'l\u2019oignon', 'الْبَصَل'],
+  ['🥔', 'la pomme de terre', 'الْبَطَاطَا'], ['🧀', 'le fromage', 'الْجُبْن'], ['🍯', 'le miel', 'الْعَسَل'], ['☕', 'le café', 'الْقَهْوَة'],
+  ['🫖', 'le thé', 'الشَّاي'], ['🚽', 'les toilettes', 'الْمِرْحَاض'], ['🧴', 'le savon', 'الصَّابُون'], ['🪞', 'le miroir', 'الْمِرْآة'],
+  ['📺', 'la télévision', 'التِّلْفَاز'], ['📱', 'le téléphone', 'الْهَاتِف'], ['🗝️', 'la clé', 'الْمِفْتَاح'], ['👞', 'les chaussures', 'الْأَحْذِيَة'],
+  ['🧥', 'le manteau', 'الْمِعْطَف'], ['🧣', 'l\u2019écharpe', 'الْوِشَاح'], ['🧤', 'les gants', 'الْقُفَّازَات'], ['🧺', 'le panier', 'السَّلَّة']
 ];
 REG({
-  id: 'mots-maison', numero: 20, nom: { fr: 'Mots de la maison', ar: 'كلمات البيت' }, icone: '🏠', categorie: 'langues',
+  id: 'mots-maison', numero: 20, nom: { fr: 'Mots de la maison', ar: 'كَلِمَاتُ الْبَيْت' }, icone: '🏠', categorie: 'langues',
   consigne: 'Touchez un objet pour apprendre son nom en français et en arabe. « J\u2019ai appris » le mémorise pour demain.',
   meta: 'Les objets de la maison en images',
   stockage: ['sour-mots'],
@@ -339,7 +339,7 @@ REG({
 
 /* ---------- 21 · Ma séance du jour ---------- */
 REG({
-  id: 'ma-seance', numero: 21, nom: { fr: 'Ma séance du jour', ar: 'حصتي اليوم' }, icone: '📅', categorie: 'langues',
+  id: 'ma-seance', numero: 21, nom: { fr: 'Ma séance du jour', ar: 'حِصَّتِي الْيَوْم' }, icone: '📅', categorie: 'langues',
   consigne: 'Une petite séance chaque jour : un mot arabe, un mot français, un verset du Coran. Touchez ce que vous voulez faire maintenant.',
   meta: 'La séance quotidienne guidée',
   stockage: ['sour-mots'],
@@ -359,32 +359,32 @@ REG({
 /* ---------- 48 · Parler en vrai (dialogues) ---------- */
 const DIALOGUES = [
   { t: '🥖 À la boulangerie', l: [
-    { fr: 'Bonjour, une baguette s\u2019il vous plaît.', ar: 'السلام عليكم، أريد رغيف خبز من فضلك' },
-    { fr: 'C\u2019est combien ?', ar: 'بكم هذا؟' },
-    { fr: 'Merci, au revoir.', ar: 'شكراً، إلى اللقاء.' } ] },
+    { fr: 'Bonjour, une baguette s\u2019il vous plaît.', ar: 'السَّلَامُ عَلَيْكُمْ، أُرِيدُ رَغِيفَ خُبْزٍ مِنْ فَضْلِكَ' },
+    { fr: 'C\u2019est combien ?', ar: 'بِكَمْ هَذَا؟' },
+    { fr: 'Merci, au revoir.', ar: 'شُكْراً، إِلَى اللِّقَاءِ.' } ] },
   { t: '🏥 Chez le médecin', l: [
-    { fr: 'Bonjour docteur, j\u2019ai mal ici.', ar: 'السلام عليكم يا دكتور، أشعر بألم هنا.' },
-    { fr: 'Depuis quand ?', ar: 'منذ متى؟' },
-    { fr: 'Merci docteur.', ar: 'شكراً يا دكتور.' } ] },
+    { fr: 'Bonjour docteur, j\u2019ai mal ici.', ar: 'السَّلَامُ عَلَيْكُمْ يَا دُكْتُور، أَشْعُرُ بِأَلَمٍ هُنَا.' },
+    { fr: 'Depuis quand ?', ar: 'مُنْذُ مَتَى؟' },
+    { fr: 'Merci docteur.', ar: 'شُكْراً يَا دُكْتُور.' } ] },
   { t: '💊 À la pharmacie', l: [
-    { fr: 'Bonjour, avez-vous ce médicament ?', ar: 'السلام عليكم، هل لديكم هذا الدواء؟' },
-    { fr: 'À quelle heure le prendre ?', ar: 'في أي ساعة آخذُه؟' },
+    { fr: 'Bonjour, avez-vous ce médicament ?', ar: 'السَّلَامُ عَلَيْكُمْ، هَلْ لَدَيْكُمْ هَذَا الدَّوَاءُ؟' },
+    { fr: 'À quelle heure le prendre ?', ar: 'فِي أَيِّ سَاعَةٍ آخُذُهُ؟' },
     { fr: 'Merci beaucoup.', ar: 'شكراً جزيلاً.' } ] },
   { t: '🛒 Au marché', l: [
-    { fr: 'Bonjour, ces tomates sont à combien le kilo ?', ar: 'السلام عليكم، بكم الكيلو من الطماطم؟' },
-    { fr: 'Je voudrais deux kilos.', ar: 'أريدُ ٢ كيلو' },
-    { fr: 'C\u2019est tout, merci.', ar: 'هذا كل شيء، شكراً.' } ] },
+    { fr: 'Bonjour, ces tomates sont à combien le kilo ?', ar: 'السَّلَامُ عَلَيْكُمْ، بِكَمِ الْكِيلُو مِنَ الطَّمَاطِمِ؟' },
+    { fr: 'Je voudrais deux kilos.', ar: 'أُرِيدُ ٢ كِيلُو' },
+    { fr: 'C\u2019est tout, merci.', ar: 'هَذَا كُلُّ شَيْءٍ، شُكْراً.' } ] },
   { t: '👨‍👩‍👦 En famille', l: [
-    { fr: 'Bonjour maman, comment vas-tu ?', ar: 'السلام عليك يا أمي، كيف حالك؟' },
-    { fr: 'J\u2019ai bien mangé aujourd\u2019hui.', ar: 'أكلت جيداً اليوم.' },
-    { fr: 'À bientôt, je t\u2019aime.', ar: 'إلى اللقاء، أحبك.' } ] },
+    { fr: 'Bonjour maman, comment vas-tu ?', ar: 'السَّلَامُ عَلَيْكِ يَا أُمِّي، كَيْفَ حَالُكِ؟' },
+    { fr: 'J\u2019ai bien mangé aujourd\u2019hui.', ar: 'أَكَلْتُ جَيِّداً الْيَوْمَ.' },
+    { fr: 'À bientôt, je t\u2019aime.', ar: 'إِلَى اللِّقَاءِ، أُحِبُّكِ.' } ] },
   { t: '🚌 Dans le bus', l: [
-    { fr: 'Excusez-moi, ce siège est libre ?', ar: 'عذراً، هل هذه المقعد فارغ؟' },
-    { fr: 'Où est l\u2019arrêt de la mosquée ?', ar: 'أين موقف المسجد؟' },
-    { fr: 'Merci, au revoir.', ar: 'شكراً، إلى اللقاء.' } ] }
+    { fr: 'Excusez-moi, ce siège est libre ?', ar: 'عُذْراً، هَلْ هَذَا الْمَقْعَدُ فَارِغٌ؟' },
+    { fr: 'Où est l\u2019arrêt de la mosquée ?', ar: 'أَيْنَ مَوْقِفُ الْمَسْجِدِ؟' },
+    { fr: 'Merci, au revoir.', ar: 'شُكْراً، إِلَى اللِّقَاءِ.' } ] }
 ];
 REG({
-  id: 'dialogues', numero: 48, nom: { fr: 'Parler en vrai', ar: 'الحوار في الحياة' }, icone: '💬', categorie: 'langues',
+  id: 'dialogues', numero: 48, nom: { fr: 'Parler en vrai', ar: 'الْحِوَارُ فِي الْحَيَاة' }, icone: '💬', categorie: 'langues',
   consigne: 'Choisissez une situation de la vraie vie. Écoutez chaque phrase en arabe, puis entraînez-vous à répondre avec le micro.',
   meta: 'Dialogues du quotidien (marché, médecin…)',
   stockage: [],
@@ -416,7 +416,7 @@ REG({
 
 /* ---------- 50 · Mes mots d'hier ---------- */
 REG({
-  id: 'revoir-demain', numero: 50, nom: { fr: 'Mes mots d\u2019hier', ar: 'كلمات الأمس' }, icone: '🔁', categorie: 'langues',
+  id: 'revoir-demain', numero: 50, nom: { fr: 'Mes mots d\u2019hier', ar: 'كَلِمَاتُ الْأَمْس' }, icone: '🔁', categorie: 'langues',
   consigne: 'Voici les mots que vous avez appris hier. Touchez « Voir l\u2019arabe » pour les revoir, puis écoutez-les.',
   meta: 'Révision des mots appris la veille',
   stockage: ['sour-mots'],

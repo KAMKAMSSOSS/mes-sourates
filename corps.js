@@ -10,7 +10,7 @@ const pick=a=>a[Math.floor(Math.random()*a.length)];
 const LS={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 const today=()=>new Date().toISOString().slice(0,10);
 const REDUCED=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
-const NUM=['واحد','اثنان','ثلاثة','أربعة','خمسة','ستة','سبعة','ثمانية','تسعة','عشرة','أحد عشر','اثنا عشر'];
+const NUM=['وَاحِد','اِثْنَان','ثَلَاثَة','أَرْبَعَة','خَمْسَة','سِتَّة','سَبْعَة','ثَمَانِيَة','تِسْعَة','عَشَرَة','أَحَدَ عَشَرَ','اِثْنَا عَشَرَ'];
 
 /* ---------- voix (arabe standard) ---------- */
 let vAr=null;
@@ -192,7 +192,7 @@ function make(c){
   say(m.ar+'. اُنْظُرِي إِلَيَّ',.75);tick()}
  function tick(){const m=MV[steps[si]],now=performance.now(),el=now-t0,cycle=m.kf.length*m.d*slow*1000;
   const cyc=Math.floor(el/cycle);
-  if(mode==='demo'){if(cyc>=(m.hold?1:2)){mode='with';t0=performance.now();lastCycle=-1;say('اِتْبَعِينِي الآن'+(m.hold?'':'. '+NUM[0]),.8);$(id('cnt')).textContent=m.hold?'':'1 / '+reps;cz.mouth&&0;}}
+  if(mode==='demo'){if(cyc>=(m.hold?1:2)){mode='with';t0=performance.now();lastCycle=-1;say('اِتْبَعِينِي الْآنَ'+(m.hold?'':'. '+NUM[0]),.8);$(id('cnt')).textContent=m.hold?'':'1 / '+reps;cz.mouth&&0;}}
   else if(mode==='with'){
    if(m.hold){const left=Math.ceil((m.hold*1000-el)/1000);$(id('cnt')).textContent=left>0?left:'';if(el>=m.hold*1000){mode='';next();return}}
    else{if(cyc!==lastCycle){lastCycle=cyc;if(cyc>=reps){mode='';say('أَحْسَنْتِ');next();return}$(id('cnt')).textContent=(cyc+1)+' / '+reps;if(cyc>0)say(NUM[Math.min(cyc,NUM.length-1)],.9)}}}

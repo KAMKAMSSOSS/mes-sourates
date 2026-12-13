@@ -207,7 +207,7 @@ function nextStep(){
  if(s.k==='voir')runVoir(items,done);else if(s.k==='q')runQuiz(items,items.length,s.m,done,!!s.b,s.tk);else runWrite(items,done,!!s.b)}
 function finishDay(){hush();if(!prog.days.includes(today()))prog.days.push(today());
  if(S&&S.bil&&prog.bilan<4)prog.bilan++;S=null;save();
- $('ar-et').textContent='Bravo ! 🎉';A.title('Bravo');A.show('ar-end');say('برافو')}
+ $('ar-et').textContent='Bravo ! 🎉';A.title('Bravo');A.show('ar-end');say('بْرَافُو')}
 $('ar-ehome').addEventListener('click',open);
 
 /* ---------- Découvrir ---------- */

@@ -29,7 +29,7 @@ const b64 = blob => new Promise((ok, ko) => { const f = new FileReader(); f.onlo
 
 /* ---------- 25 · Mes boutons WhatsApp ---------- */
 REG({
-  id: 'whatsapp-raccourcis', numero: 25, nom: { fr: 'Mes boutons WhatsApp', ar: 'أزرار واتساب' }, icone: '💬', categorie: 'famille',
+  id: 'whatsapp-raccourcis', numero: 25, nom: { fr: 'Mes boutons WhatsApp', ar: 'أَزْرَارُ وَاتْسَاب' }, icone: '💬', categorie: 'famille',
   consigne: 'Touchez un contact : WhatsApp s\u2019ouvre avec la conversation. Le message n\u2019est jamais envoyé tout seul.',
   meta: 'Ouvrir WhatsApp (contacts de Kamel)',
   stockage: ['sour-reglages'],
@@ -55,7 +55,7 @@ REG({
 
 /* ---------- 29 · Mon jardin ---------- */
 REG({
-  id: 'jardin', numero: 29, nom: { fr: 'Mon jardin', ar: 'حديقتي' }, icone: '🌱', categorie: 'confort',
+  id: 'jardin', numero: 29, nom: { fr: 'Mon jardin', ar: 'حَدِيقَتِي' }, icone: '🌱', categorie: 'confort',
   consigne: 'Chaque verset réussi fait pousser une fleur. Continuez l\u2019apprentissage du Coran pour faire grandir le jardin !',
   meta: 'Un jardin qui grandit avec les progrès',
   stockage: ['sour-prog'],
@@ -86,7 +86,7 @@ const PRODUITS = [
   ['🫘', 'Haricots'], ['🧅', 'Ail'], ['🍋', 'Citrons'], ['🥜', 'Amandes']
 ];
 REG({
-  id: 'courses', numero: 31, nom: { fr: 'Mes courses', ar: 'قائمة المشتريات' }, icone: '🛒', categorie: 'cuisine',
+  id: 'courses', numero: 31, nom: { fr: 'Mes courses', ar: 'قَائِمَةُ الْمُشْتَرَيَات' }, icone: '🛒', categorie: 'cuisine',
   consigne: 'Touchez un produit pour le cocher (ou le décocher). Dites un produit à voix haute avec le micro pour l\u2019ajouter en haut.',
   meta: 'La liste de courses en images',
   stockage: ['sour-courses', 'sour-courses-persos'],
@@ -135,7 +135,7 @@ const RECETTES = [
   { t: '🍎 Compote de pommes sans sucre ajouté', e: ['Épluchez et coupez 4 pommes.', 'Mettez-les dans une casserole avec un fond d\u2019eau.', 'Laissez cuire 20 minutes à feu doux.', 'Écrasez à la fourchette. C\u2019est prêt.'] }
 ];
 REG({
-  id: 'recettes-sante', numero: 32, nom: { fr: 'Recettes santé', ar: 'وصفات صحية' }, icone: '🍲', categorie: 'cuisine',
+  id: 'recettes-sante', numero: 32, nom: { fr: 'Recettes santé', ar: 'وَصَفَاتٌ صِحِّيَّة' }, icone: '🍲', categorie: 'cuisine',
   consigne: 'Choisissez une recette : elle se lit étape par étape, à voix haute si vous voulez. Recettes à faire valider par le médecin.',
   meta: 'Recettes adaptées, lues pas à pas',
   stockage: [],
@@ -165,7 +165,7 @@ REG({
 
 /* ---------- 33 · Mon cahier de recettes (dictée) ---------- */
 REG({
-  id: 'cahier-recettes', numero: 33, nom: { fr: 'Mon cahier de recettes', ar: 'دفتر وصفاتي' }, icone: '📓', categorie: 'cuisine',
+  id: 'cahier-recettes', numero: 33, nom: { fr: 'Mon cahier de recettes', ar: 'دَفْتَرُ وَصَفَاتِي' }, icone: '📓', categorie: 'cuisine',
   consigne: 'Touchez « Enregistrer » et dictez votre recette à voix haute. Le texte s\u2019écrit tout seul (clé Gemini dans les Réglages). Vous pouvez tout relire, écouter et supprimer ici.',
   meta: 'Ses recettes dictées, enregistrées ici',
   stockage: ['sour-cahier'],
@@ -216,7 +216,7 @@ REG({
 
 /* ---------- 35 · Temps et vêtement ---------- */
 REG({
-  id: 'meteo', numero: 35, nom: { fr: 'Temps et vêtement', ar: 'الطقس واللباس' }, icone: '🌦️', categorie: 'maison',
+  id: 'meteo', numero: 35, nom: { fr: 'Temps et vêtement', ar: 'الطَّقْسُ وَاللِّبَاس' }, icone: '🌦️', categorie: 'maison',
   consigne: 'Dites-moi quel temps il fait, et je vous dis quel vêtement mettre. La météo automatique arrive quand Kamel aura réglé la ville.',
   meta: 'La météo parlée et le conseil vêtement',
   stockage: ['sour-reglages'],
@@ -242,7 +242,7 @@ REG({
 
 /* ---------- 36 · Mes appareils ---------- */
 REG({
-  id: 'appareils', numero: 36, nom: { fr: 'Mes appareils', ar: 'أجهزتي' }, icone: '📱', categorie: 'maison',
+  id: 'appareils', numero: 36, nom: { fr: 'Mes appareils', ar: 'أَجْهِزَتِي' }, icone: '📱', categorie: 'maison',
   consigne: 'Kamel filme les modes d\u2019emploi de vos appareils et les dépose ici. En attendant, prenez une photo de l\u2019appareil pour la montrer à Kamel.',
   meta: 'Modes d\u2019emploi parlés de ses appareils',
   stockage: ['sour-appareils'],
@@ -275,7 +275,7 @@ REG({
 
 /* ---------- 40 · Mes rendez-vous ---------- */
 REG({
-  id: 'rendez-vous', numero: 40, nom: { fr: 'Mes rendez-vous', ar: 'مواعيدي' }, icone: '📅', categorie: 'sante',
+  id: 'rendez-vous', numero: 40, nom: { fr: 'Mes rendez-vous', ar: 'مَوَاعِيدِي' }, icone: '📅', categorie: 'sante',
   consigne: 'Vos prochains rendez-vous, notés par Kamel. Touchez « Dire » pour entendre la date à voix haute.',
   meta: 'Rendez-vous annoncés',
   stockage: ['sour-rappels', 'sour-reglages'],
@@ -309,7 +309,7 @@ REG({
 
 /* ---------- 41 · Mes verres d'eau ---------- */
 REG({
-  id: 'verres-eau', numero: 41, nom: { fr: 'Mes verres d\u2019eau', ar: 'أكواب الماء' }, icone: '💧', categorie: 'sante',
+  id: 'verres-eau', numero: 41, nom: { fr: 'Mes verres d\u2019eau', ar: 'أَكْوَابُ الْمَاء' }, icone: '💧', categorie: 'sante',
   consigne: 'Chaque verre bu fait avancer le compteur. L\u2019objectif du jour est fixé par le médecin.',
   meta: 'Compteur de verres d\u2019eau du jour',
   stockage: ['sour-verres', 'sour-reglages'],
@@ -335,7 +335,7 @@ REG({
 
 /* ---------- 43 · Contrôle des pieds ---------- */
 REG({
-  id: 'controle-pieds', numero: 43, nom: { fr: 'Contrôle des pieds', ar: 'فحص القدمين' }, icone: '🦶', categorie: 'sante',
+  id: 'controle-pieds', numero: 43, nom: { fr: 'Contrôle des pieds', ar: 'فَحْصُ الْقَدَمَيْن' }, icone: '🦶', categorie: 'sante',
   consigne: 'Une fois par semaine, répondez aux trois questions sur vos pieds. En cas de « oui », montrez à Kamel ou au médecin. (Questions à valider par le médecin.)',
   meta: 'Vérification hebdomadaire des pieds',
   stockage: ['sour-pieds'],
@@ -374,7 +374,7 @@ REG({
 
 /* ---------- 44 · Lecteur de glycémie ---------- */
 REG({
-  id: 'glycemie-bt', numero: 44, nom: { fr: 'Lecteur de glycémie', ar: 'جهاز قياس السكر' }, icone: '🩸', categorie: 'sante',
+  id: 'glycemie-bt', numero: 44, nom: { fr: 'Lecteur de glycémie', ar: 'جِهَازُ قِيَاسِ السُّكَّر' }, icone: '🩸', categorie: 'sante',
   consigne: 'Prenez une photo de l\u2019écran du lecteur : la valeur est lue et notée ici. Seul le médecin interprète la glycémie.',
   meta: 'Lecture du lecteur (photo, ou Bluetooth si possible)',
   stockage: ['sour-glyc', 'sour-reglages'],
@@ -409,7 +409,7 @@ REG({
 
 /* ---------- 45 · Mes plats ---------- */
 REG({
-  id: 'plats-sante', numero: 45, nom: { fr: 'Mes plats', ar: 'أطباقي' }, icone: '🍽️', categorie: 'sante',
+  id: 'plats-sante', numero: 45, nom: { fr: 'Mes plats', ar: 'أَطْبَاقِي' }, icone: '🍽️', categorie: 'sante',
   consigne: 'Photographiez votre assiette : le plat est classé « à volonté », « un peu » ou « rarement » selon la liste du médecin.',
   meta: 'Classification des plats (liste du médecin)',
   stockage: ['sour-plats', 'sour-reglages'],
@@ -448,7 +448,7 @@ REG({
 
 /* ---------- 52 · Défis des enfants ---------- */
 REG({
-  id: 'defis-famille', numero: 52, nom: { fr: 'Défis des enfants', ar: 'تحديات الأطفال' }, icone: '🎯', categorie: 'famille',
+  id: 'defis-famille', numero: 52, nom: { fr: 'Défis des enfants', ar: 'تَحَدِّيَاتُ الْأَطْفَال' }, icone: '🎯', categorie: 'famille',
   consigne: 'Les enfants enregistrent un défi vocal ici : « Lis cette sourate », « Dis bonjour en arabe »… Écoutez puis répondez.',
   meta: 'Défis vocaux envoyés par la famille',
   stockage: ['sour-defis'],
@@ -529,19 +529,19 @@ REG({
 
 /* ---------- 67 · Mon interprète (PRIORITÉ) ---------- */
 const PHRASES = [
-  { fr: 'Bonjour, comment allez-vous ?', ar: 'السلام عليكم، كيف حالك؟' },
-  { fr: 'J\u2019ai mal ici.', ar: 'أشعر بألم هنا.' },
-  { fr: 'Où sont les toilettes ?', ar: 'أين المرحاض؟' },
-  { fr: 'L\u2019addition s\u2019il vous plaît.', ar: 'الحساب من فضلك.' },
-  { fr: 'J\u2019ai besoin d\u2019aide.', ar: 'أحتاج إلى مساعدة.' },
-  { fr: 'Parlez plus lentement s\u2019il vous plaît.', ar: 'تكلّم ببطء من فضلك.' },
-  { fr: 'Je ne comprends pas.', ar: 'لم أفهم.' },
-  { fr: 'Répétez s\u2019il vous plaît.', ar: 'أعد من فضلك.' },
+  { fr: 'Bonjour, comment allez-vous ?', ar: 'السَّلَامُ عَلَيْكُمْ، كَيْفَ حَالُكَ؟' },
+  { fr: 'J\u2019ai mal ici.', ar: 'أَشْعُرُ بِأَلَمٍ هُنَا.' },
+  { fr: 'Où sont les toilettes ?', ar: 'أَيْنَ الْمِرْحَاضُ؟' },
+  { fr: 'L\u2019addition s\u2019il vous plaît.', ar: 'الْحِسَابُ مِنْ فَضْلِكَ.' },
+  { fr: 'J\u2019ai besoin d\u2019aide.', ar: 'أَحْتَاجُ إِلَى مُسَاعَدَةٍ.' },
+  { fr: 'Parlez plus lentement s\u2019il vous plaît.', ar: 'تَكَلَّمْ بِبُطْءٍ مِنْ فَضْلِكَ.' },
+  { fr: 'Je ne comprends pas.', ar: 'لَمْ أَفْهَمْ.' },
+  { fr: 'Répétez s\u2019il vous plaît.', ar: 'أَعِدْ مِنْ فَضْلِكَ.' },
   { fr: 'Merci beaucoup.', ar: 'شكراً جزيلاً.' },
-  { fr: 'Au revoir.', ar: 'إلى اللقاء.' }
+  { fr: 'Au revoir.', ar: 'إِلَى اللِّقَاءِ.' }
 ];
 REG({
-  id: 'interprete', numero: 67, nom: { fr: 'Mon interprète', ar: 'مترجمتي' }, icone: '🗣️', categorie: 'famille',
+  id: 'interprete', numero: 67, nom: { fr: 'Mon interprète', ar: 'مُتَرْجِمَتِي' }, icone: '🗣️', categorie: 'famille',
   consigne: 'Parlez français au micro : la tablette dit la phrase en arabe. Ou touchez une phrase de la liste pour l\u2019entendre en arabe. Fonctionne hors ligne avec la liste ; avec internet, n\u2019importe quelle phrase.',
   meta: 'Interprète arabe ↔ français (10 phrases hors ligne)',
   stockage: [],
@@ -579,7 +579,7 @@ REG({
 
 /* ---------- 99 · Ma santé (suivi chiffré) ---------- */
 REG({
-  id: 'ma-sante', numero: 99, nom: { fr: 'Ma santé', ar: 'صحتي' }, icone: '❤️', categorie: 'sante',
+  id: 'ma-sante', numero: 99, nom: { fr: 'Ma santé', ar: 'صِحَّتِي' }, icone: '❤️', categorie: 'sante',
   consigne: 'Notez ici votre poids et votre glycémie du matin. Rien n\u2019est interprété : c\u2019est pour montrer au médecin. Les objectifs sont fixés par le médecin, saisis par Kamel.',
   meta: 'Suivi poids et glycémie, pour le médecin',
   stockage: ['sour-sante', 'sour-reglages'],

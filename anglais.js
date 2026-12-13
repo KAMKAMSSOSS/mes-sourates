@@ -15,16 +15,16 @@ const LS={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.par
    Contenu PR 1 : un seul thème complet. Les autres thèmes viennent dans les PR suivantes. */
 const THEMES=[
  {id:'hello',ic:'👋',t:'Dire bonjour',sub:'Hello, thank you, goodbye',items:[
-  {e:'Hello',s:'Hel-lo',p:'👋',a:'مرحبا',d:'سلام'},
-  {e:'Goodbye',s:'Good-bye',p:'🚪',a:'مع السلامة',d:'بسلامة'},
-  {e:'Yes',s:'Yes',p:'👍',a:'نعم',d:'إيه'},
-  {e:'No',s:'No',p:'👎',a:'لا',d:'لا'},
-  {e:'Please',s:'Please',p:'🤲',a:'من فضلك',d:'عافاك'},
-  {e:'Thank you',s:'Thank you',p:'🙏',a:'شكرا',d:'شكرا'},
-  {e:'Sorry',s:'Sor-ry',p:'😔',a:'آسفة',d:'سمحلي'},
-  {e:'Good morning',s:'Good morn-ing',p:'☀️',a:'صباح الخير',d:'صباح الخير'},
-  {e:'Good night',s:'Good night',p:'🌙',a:'تصبح على خير',d:'تصبح على خير'},
-  {e:'My name is Amina',s:'My name is A-mi-na',p:'🙋‍♀️',a:'اسمي أمينة',d:'سميتي أمينة'}]}
+  {e:'Hello',s:'Hel-lo',p:'👋',a:'مَرْحَباً',d:'سَلَام'},
+  {e:'Goodbye',s:'Good-bye',p:'🚪',a:'مَعَ السَّلَامَة',d:'بِسَلَامَة'},
+  {e:'Yes',s:'Yes',p:'👍',a:'نَعَم',d:'إِيه'},
+  {e:'No',s:'No',p:'👎',a:'لَا',d:'لَا'},
+  {e:'Please',s:'Please',p:'🤲',a:'مِنْ فَضْلِكِ',d:'عَافَاكْ'},
+  {e:'Thank you',s:'Thank you',p:'🙏',a:'شُكْراً',d:'شُكْراً'},
+  {e:'Sorry',s:'Sor-ry',p:'😔',a:'آسِفَة',d:'سْمَحْلِي'},
+  {e:'Good morning',s:'Good morn-ing',p:'☀️',a:'صَبَاحُ الْخَيْر',d:'صَبَاحُ الْخَيْر'},
+  {e:'Good night',s:'Good night',p:'🌙',a:'تُصْبِحُ عَلَى خَيْر',d:'تُصْبِحُ عَلَى خَيْر'},
+  {e:'My name is Amina',s:'My name is A-mi-na',p:'🙋‍♀️',a:'اِسْمِي أَمِينَة',d:'سْمِيتِي أَمِينَة'}]}
 ];
 if(window.EN_DATA)THEMES.push(...window.EN_DATA.themes);
 const ALL=THEMES.flatMap(t=>t.items.map(i=>Object.assign({th:t.id},i)));
@@ -90,7 +90,7 @@ document.querySelector('main').insertAdjacentHTML('beforeend',`
 </section>
 <section class="view" id="en-voir">
   <div class="enbig"><div class="count" id="en-vc"></div><div class="pic" id="en-vp"></div><div class="word" id="en-vw"></div><div class="ar" id="en-va"></div></div>
-  <div class="enrow"><button class="big primary" id="en-vs">🔊</button><button class="big ghost" id="en-vl">🐢</button><button class="big ghost" id="en-vm">🔊 عربي</button><button class="big ghost" id="en-vrec">🎤 Répéter</button></div>
+  <div class="enrow"><button class="big primary" id="en-vs">🔊</button><button class="big ghost" id="en-vl">🐢</button><button class="big ghost" id="en-vm">🔊 عَرَبِي</button><button class="big ghost" id="en-vrec">🎤 Répéter</button></div>
   <div id="en-aide"></div>
   <p class="msg" id="en-vmsg"></p>
   <div class="enrow"><button class="big enok" id="en-vnext">▶</button></div>
