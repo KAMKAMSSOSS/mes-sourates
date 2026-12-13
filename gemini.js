@@ -5,7 +5,7 @@ const RELAIS = 'relais-pc1', GOOGLE = 'https://generativelanguage.googleapis.com
 const byId = id => document.getElementById(id);
 const el = (t, p, ...k) => { const e = Object.assign(document.createElement(t), p || {}); e.append(...k.filter(x => x != null && x !== false)); return e };
 const btn = (txt, cls, fn) => { const b = el('button', { type: 'button', className: 'big ' + (cls || 'ghost'), textContent: txt }); b.addEventListener('click', fn); return b };
-let relais = null, pret = false; // relais : null = inconnu
+let relais = null, pret = false, comptes = [], actif = 0, choisi = 0; // relais : null = inconnu ; les noms des comptes viennent de PC1
 
 /* les modules appellent Google directement : quand la clé est sur PC1, on passe par le relais */
 const origine = window.fetch.bind(window);
@@ -25,7 +25,8 @@ function appliquer() {
 async function etat() {
   try {
     const r = await origine('/gemini/etat', { cache: 'no-store' });
-    relais = r.ok; pret = r.ok && (await r.json()).pret === true;
+    const j = r.ok ? await r.json() : {};
+    relais = r.ok; pret = j.pret === true; comptes = j.comptes || []; actif = j.actif || 0; if (!ouvert) choisi = actif;
     try { localStorage.setItem('sour-gemini', pret ? '1' : '') } catch (e) {}
   } catch (e) { relais = false; pret = !!localStorage.getItem('sour-gemini') } // hors ligne : dernier état connu
   appliquer(); peindre();
@@ -38,7 +39,7 @@ async function enregistrer(valeur) {
   message = 'Vérification…'; peindre();
   try {
     if (relais) {
-      const r = await origine('/gemini/cle', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ cle: c }) });
+      const r = await origine('/gemini/cle', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ cle: c, compte: choisi }) });
       const j = await r.json();
       if (!j.ok) throw new Error(j.code);
       const local = cfg(); if (local) local.key = '';
@@ -56,8 +57,20 @@ async function enregistrer(valeur) {
 }
 function autoriser() {
   ouvert = true; message = '';
-  window.open('https://aistudio.google.com/apikey', '_blank', 'noopener');
+  const nom = comptes[choisi]?.nom || '';
+  window.open('https://aistudio.google.com/apikey' + (nom.includes('@') ? '?authuser=' + encodeURIComponent(nom) : ''), '_blank', 'noopener');
   peindre();
+}
+async function utiliser(n) {
+  choisi = n; message = '';
+  if (!comptes[n].pret) return autoriser();
+  ouvert = false;
+  try {
+    const r = await origine('/gemini/compte', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ compte: n }) });
+    if (!(await r.json()).ok) throw new Error();
+    message = '✅ Compte changé pour tous les appareils.';
+  } catch (e) { message = 'Le changement n’a pas marché. Vérifiez internet.' }
+  etat();
 }
 function peindre() {
   const boite = byId('gm-box'); if (!boite) return;
@@ -65,11 +78,18 @@ function peindre() {
   const vieux = byId('key');
   if (vieux) [vieux, vieux.previousElementSibling, vieux.nextElementSibling].forEach(n => { if (n) n.hidden = !!relais });
   const locale = cfg()?.key && cfg().key !== RELAIS;
-  const actif = pret || locale;
+  const actif_ou_local = pret || locale;
   const k = [el('h3', { textContent: '✨ Gemini (intelligence artificielle)' }),
     el('p', { textContent: pret ? '✅ Activé pour tous les appareils.' : locale ? '✅ Activé sur cet appareil.' : 'Pas encore activé.' })];
-  if (actif && !ouvert) k.push(btn('Changer la clé', 'ghost', autoriser));
-  else {
+  if (comptes.length) {
+    k.push(el('p', { textContent: 'Quel compte Google utiliser ?' }), ...comptes.map((c, n) => {
+      const b = btn((pret && n === actif ? '◉ ' : '○ ') + c.nom + (pret && n === actif ? ' · utilisé' : c.pret ? ' · utiliser' : ' · ajouter sa clé'), n === actif && pret ? 'primary' : 'ghost', () => utiliser(n));
+      b.style.cssText = 'display:block;width:100%;margin-top:10px;overflow-wrap:anywhere';
+      return b;
+    }));
+    if (ouvert) k.push(el('p', { textContent: 'Clé à coller pour : ' + comptes[choisi].nom }));
+  }
+  if (actif_ou_local && !ouvert) k.push(btn('Changer la clé', 'ghost', autoriser));  else {
     k.push(btn('✨ Autoriser Gemini', 'primary', autoriser),
       el('p', { textContent: '1. La page Google s’ouvre. 2. Connectez-vous, touchez « Créer une clé API », puis « Copier ». 3. Revenez ici et touchez « Coller ».' }));
     const champ = el('input', { type: 'password', id: 'gm-champ', placeholder: 'La clé se colle ici', autocomplete: 'off' });
