@@ -406,7 +406,7 @@ function biblioOuvrir() {
 }
 
 /* ---------- Retour : bouton flottant et bouton « retour » d'Android ---------- */
-const AVEC_DETAIL = ['coran-repeter', 'coran-indices', 'coran-sens', 'ecriture-guidee', 'invoc-moment', 'mots-maison', 'recettes-sante', 'dialogues'];
+const AVEC_DETAIL = ['coran-repeter', 'coran-indices', 'coran-sens', 'ecriture-guidee', 'invoc-moment', 'mots-maison', 'recettes-sante', 'dialogues', 'tajwid'];
 let origine = 'accueil', detail = false, menuLangue = '';
 const vueActive = () => document.querySelector('main .view.on')?.id || 'v-home';
 const clic = id => { const b = byId(id); if (b) b.click(); return !!b };
@@ -416,7 +416,7 @@ function quitter() {
 }
 function retour() {
   const v = vueActive();
-  try { window.VOIX?.stop(); window.__sourStopMedia?.() } catch (e) {}
+  try { window.VOIX?.stop(); window.CA?.stop(); window.__sourStopMedia?.() } catch (e) {}
   if (v.startsWith('v-app-')) {
     if (detail) ouvrir(v.slice(6)); else quitter();
     return;
