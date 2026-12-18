@@ -21,6 +21,8 @@
     LS.set('asma-prog', p);
     try { S.services.stats(bon ? 'reussit' : 'rate', 'asma-husna', 1, 'n' + i) } catch (e) {}
   }
+  /* écouter ou invoquer compte comme « vu », pas comme réussi : seuls les jeux font monter un nom */
+  function vu(i) { const p = prog(), w = p[i] || (p[i] = { box: 0, due: today(), seen: 0 }); w.seen++; LS.set('asma-prog', p) }
   const acquis = () => Object.values(prog()).filter(w => w.box >= 3).length;
   /* groupe du jour : 5 noms dus (box<3 et due<=aujourd'hui), sinon les 5 premiers non acquis */
   function groupeDuJour() {
@@ -53,7 +55,7 @@
       const acts = el('div', { className: 'tools' });
       acts.append(btn('🔊 Écouter en arabe', 'primary', () => say(d[0], 'ar')),
         btn('🔊 Le sens en français', 'ghost', () => say(d[2], 'fr')),
-        btn('🗣️ J’ai répété', 'ghost', () => { review(i, true); say('Bravo !', 'fr'); }));
+        btn('🗣️ J’ai répété', 'ghost', () => { vu(i); say('Bravo !', 'fr'); }));
       c.append(acts);
     }
     return c;
@@ -89,7 +91,7 @@
 
   function questionSens(vue, i, suite) {
     const d = DATA[i];
-    const autres = melange(DATA.map((x, k) => k).filter(k => k !== i)).slice(0, 2);
+    const autres = melange(DATA.map((x, k) => k).filter(k => k !== i && DATA[k][2] !== d[2])).slice(0, 2);
     const choix = melange([i, ...autres]);
     vue.replaceChildren(el('h2', { textContent: '❓ Quel est le sens ?' }),
       el('div', { className: 'tools' }, btn('◀ Retour', 'ghost', () => ecranAccueil(vue))),
@@ -125,7 +127,7 @@
     const poser = () => {
       if (k >= g.length) { vue.replaceChildren(el('h2', { textContent: '🎉 Groupe terminé !' }), btn('◀ Retour', 'primary', () => ecranAccueil(vue))); return }
       const i = g[k], d = DATA[i];
-      const autres = melange(DATA.map((x, j) => j).filter(j => j !== i)).slice(0, 2);
+      const autres = melange(DATA.map((x, j) => j).filter(j => j !== i && DATA[j][2] !== DATA[i][2])).slice(0, 2);
       const choix = melange([i, ...autres]);
       vue.replaceChildren(el('h2', { textContent: '🔍 Trouve le nom' }),
         el('div', { className: 'tools' }, btn('◀ Retour', 'ghost', () => ecranAccueil(vue))),
@@ -194,7 +196,7 @@
         el('div', { className: 'tools' },
           btn('🔊 Dire l’invocation en arabe', 'primary', () => say(invAr, 'ar')),
           btn('🔊 Dire en français', 'ghost', () => say(invFr, 'fr')),
-          btn('✅ J’ai invoqué', 'ghost', () => { review(i, true); k++; poser() })));
+          btn('✅ J’ai invoqué', 'ghost', () => { vu(i); k++; poser() })));
     };
     poser();
   }

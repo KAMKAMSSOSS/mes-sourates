@@ -260,10 +260,19 @@ if (!LS.get('taj-ajoute', false)) { window.SOURATES.favori('tajwid', true); LS.s
     carte.append(acts);
     const p = prog()[notion.id];
     carte.append(el('p', { className: 'tn-prog', textContent: p ? ('Vue ' + p.seen + ' fois · ' + (p.box >= 3 ? '⭐ bien installée' : 'boîte ' + p.box + ' sur 3')) : 'Pas encore travaillée' }));
-    (notion.exemples || []).forEach(x => { const b = blocExemple(x, notion); if (b) carte.append(b) });
+    /* 3 exemples à la fois, puis « Encore des exemples » : l'écran reste court */
+    const exs = notion.exemples || [], zoneEx = el('div');
+    let montres = 0;
+    const plus = btn('➕ Encore des exemples', 'ghost', () => montrer());
+    function montrer() {
+      exs.slice(montres, montres + 3).forEach(x => { const b = blocExemple(x, notion); if (b) zoneEx.append(b) });
+      montres += 3; plus.hidden = montres >= exs.length;
+    }
+    montrer();
+    carte.append(zoneEx, el('div', { className: 'tools' }, plus));
     carte.append(el('div', { className: 'tools' }, btn('🎮 Jouer avec cette règle', 'goldb', () => ecranJeux(corps, notion, services))));
     corps.replaceChildren(
-      el('div', { className: 'tools' }, btn('◀ Toutes les règles', 'ghost', () => accueilNotions(corps, services))),
+      el('div', { className: 'tools' }, btn('◀ Toutes les règles', 'ghost', () => S.ouvrir('tajwid'))),
       carte);
     scrollTo(0, 0);
   }
@@ -305,7 +314,7 @@ if (!LS.get('taj-ajoute', false)) { window.SOURATES.favori('tajwid', true); LS.s
       b.addEventListener('click', () => {
         choix.querySelectorAll('button').forEach(x => x.disabled = true);
         const bon = c === t.notion.c;
-        b.classList.add(bon ? 'tn-bon' : '');
+        if (bon) b.classList.add('tn-bon');
         feedback(corps, t.notion, bon, services, () => { z.remove(); jeuQuelleRegle(corps, services) });
       });
       choix.append(b);
@@ -390,7 +399,7 @@ if (!LS.get('taj-ajoute', false)) { window.SOURATES.favori('tajwid', true); LS.s
       carte('👃', 'Combien de temps ?', () => jeuCombienTemps(corps, notion, services)));
     z.append(gr,
       el('p', { className: 'tn-prog', textContent: '⭐ Règles bien installées : ' + installes() + ' sur ' + NOTIONS.length }),
-      el('div', { className: 'tools' }, btn('◀ Retour', 'ghost', () => notion ? ecranNotion(corps, notion, services) : accueilNotions(corps, services))));
+      el('div', { className: 'tools' }, btn('◀ Retour', 'ghost', () => notion ? ecranNotion(corps, notion, services) : S.ouvrir('tajwid'))));
     corps.replaceChildren(z);
     scrollTo(0, 0);
   }
@@ -404,8 +413,9 @@ if (!LS.get('taj-ajoute', false)) { window.SOURATES.favori('tajwid', true); LS.s
     NOTIONS.forEach(n => {
       const b = el('button', { type: 'button', className: 'card tn-carte' });
       b.style.setProperty('--tn', COUL[n.c] || 'var(--lapis)');
+      const w = prog()[n.id], arevoir = w && w.box < 3 && w.due <= today();
       b.append(el('span', { className: 'ico', textContent: n.ico }), el('span', { className: 'fr', textContent: n.nom }),
-        el('span', { className: 'meta', textContent: (n.exemples || []).length + ' exemples du Coran' }));
+        el('span', { className: 'meta', textContent: (arevoir ? '🔁 À revoir aujourd’hui · ' : (w && w.box >= 3 ? '⭐ Bien installée · ' : '')) + (n.exemples || []).length + ' exemples du Coran' }));
       b.addEventListener('click', () => ecranNotion(corps, n, services));
       gr.append(b);
     });

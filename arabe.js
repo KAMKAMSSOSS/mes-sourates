@@ -223,11 +223,11 @@ $('ar-vs').onclick=()=>sayIt(L[li]);$('ar-vl').onclick=()=>sayIt(L[li],true);
 $('ar-vnext').onclick=()=>{review(L[li],true);if(li<L.length-1){li++;showVoir()}else afterL()};
 $('ar-vstop').onclick=()=>{hush();open()};
 let mr=null,rch=[],rurl=null;
+(window.__sourStops=window.__sourStops||[]).push(()=>{if(mr&&mr.state==='recording')mr.stop()});
 $('ar-vrec').onclick=async()=>{const m=$('ar-vmsg');
  if(mr&&mr.state==='recording'){mr.stop();return}
  if(!navigator.mediaDevices||!window.MediaRecorder){m.className='msg on info';m.textContent='Cette tablette ne sait pas enregistrer la voix.';return}
- window.__sourStopMedia=()=>{try{if(mr&&mr.state==='recording')mr.stop()}catch(e){}};
-try{const stm=await navigator.mediaDevices.getUserMedia({audio:true});mr=new MediaRecorder(stm);rch=[];m.className='msg';
+ try{const stm=await navigator.mediaDevices.getUserMedia({audio:true});mr=new MediaRecorder(stm);rch=[];m.className='msg';
   mr.ondataavailable=e=>rch.push(e.data);
   mr.onstop=()=>{stm.getTracks().forEach(t=>t.stop());const b=new Blob(rch,{type:mr.mimeType||'audio/webm'});if(rurl)URL.revokeObjectURL(rurl);rurl=URL.createObjectURL(b);$('ar-vrec').textContent='🎤 Répéter';sayIt(L[li]);setTimeout(()=>{try{new Audio(rurl).play()}catch(e){}},1800)};
   mr.start();$('ar-vrec').textContent='⏹ Stop';setTimeout(()=>{if(mr&&mr.state==='recording')mr.stop()},5000)

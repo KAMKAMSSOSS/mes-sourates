@@ -195,7 +195,7 @@ $('en-vs').onclick=()=>sayEn(L[li]);$('en-vl').onclick=()=>sayEn(L[li],true);$('
 $('en-vnext').onclick=()=>{review(L[li],true);if(li<L.length-1){li++;showVoir()}else{afterL()}};
 /* Répéter à voix haute : elle s'enregistre (5 s max), l'appli redit le modèle puis rejoue sa voix. Rien n'est envoyé ni gardé. */
 let mr=null,rch=[],rurl=null;
-window.__sourStopMedia=()=>{try{if(mr&&mr.state==='recording')mr.stop()}catch(e){}};
+(window.__sourStops=window.__sourStops||[]).push(()=>{if(mr&&mr.state==='recording')mr.stop()});
 $('en-vrec').onclick=async()=>{const m=$('en-vmsg');
  if(mr&&mr.state==='recording'){mr.stop();return}
  if(!navigator.mediaDevices||!window.MediaRecorder){m.className='msg on info';m.textContent='Cette tablette ne sait pas enregistrer la voix.';return}

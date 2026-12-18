@@ -7,7 +7,7 @@ mv('k_cheville',{fr:'Mes chevilles : pointes, talons',ar:'حَرِّكِي كَ�
 mv('k_cercle',{fr:'Mes chevilles en rond, un pied puis l\'autre',ar:'اِرْسُمِي دَائِرَةً بِقَدَمِكِ',zone:'feet',scene:'chair',d:D*.5,kf:[{l_fa:-20,r_fa:20},{l_fa:0,r_fa:0,l_lift:.3},{l_fa:20,r_fa:-20},{l_fa:0,r_fa:0,l_lift:0}]});
 mv('k_jambe',{fr:'J\'étends une jambe, puis l\'autre',ar:'مُدِّي سَاقَكِ',zone:'legs',scene:'chair',d:D*.7,kf:[{l_ext:1,l_lift:.6},{l_ext:0,l_lift:0},{r_ext:1,r_lift:.6},{r_ext:0,r_lift:0}]});
 mv('k_genou',{fr:'Je lève un genou, lentement',ar:'اِرْفَعِي رُكْبَتَكِ بِبُطْء',zone:'legs',scene:'chair',d:D*.6,kf:[{l_lift:1},{l_lift:0},{r_lift:1},{r_lift:0}]});
-mv('k_mollet',{fr:'J\'étire mon mollet gauche, puis le droit',ar:'مُدِّي سَاقَكِ الْيُسْرَى ثُمَّ الْيُمْنَى',zone:'legs',scene:'chair',hold:15,d:2,doux:true,kf:[{l_ext:1,l_lift:.6,l_fa:-20},{l_ext:0,l_lift:0,l_fa:0},{r_ext:1,r_lift:.6,r_fa:-20},{r_ext:0,r_lift:0,r_fa:0}]});
+mv('k_mollet',{fr:'J\'étire mon mollet gauche, puis le droit',ar:'مُدِّي سَاقَكِ الْيُسْرَى ثُمَّ الْيُمْنَى',zone:'legs',scene:'chair',hold:15,d:2,kf:[{l_ext:1,l_lift:.6,l_fa:-20},{l_ext:0,l_lift:0,l_fa:0},{r_ext:1,r_lift:.6,r_fa:-20},{r_ext:0,r_lift:0,r_fa:0}]});
 mv('k_grandir',{fr:'Je grandis, dos droit',ar:'اِجْلِسِي بِظَهْرٍ مُسْتَقِيم',zone:'back',scene:'chair',d:D,kf:[{},{by:10,br:1,b_sa:12}]});
 mv('k_omoplate',{fr:'Je serre mes épaules en arrière',ar:'اِفْتَحِي صَدْرَكِ',zone:'back',scene:'chair',d:D*.7,kf:[{b_sa:8,b_ea:6},{b_sa:30,b_ea:80,br:1}]});
 mv('k_lateral',{fr:'Je penche un peu sur le côté',ar:'مِيلِي قَلِيلًا إِلَى الجَانِب',zone:'back',scene:'chair',d:D*.7,kf:[{tl:0},{tl:6,ht:3},{tl:0},{tl:-6,ht:-3}]});

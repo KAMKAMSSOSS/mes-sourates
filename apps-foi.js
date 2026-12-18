@@ -201,7 +201,7 @@ const PROPHETES = ['Adam', 'Nuh (Noé)', 'Ibrahim', 'Ismaël', 'Isaac', 'Yaqub (
 REG({
   id: 'histoires-prophetes', numero: 47, nom: { fr: 'Histoires des prophètes', ar: 'قِصَصُ الْأَنْبِيَاء' }, icone: '📚', categorie: 'foi',
   consigne: 'Les histoires audio seront ajoutées par Kamel après validation des sources. En attendant, touchez un nom pour l\u2019entendre.',
-  meta: 'Histoires courtes à écouter',
+  meta: 'Histoires en audio (sources à valider)',
   stockage: [],
   ouvrir(vue) {
     titre(vue, '📚 Histoires des prophètes');
@@ -214,12 +214,19 @@ REG({
         { t: '🐋 Yunus et le grand poisson', ar: 'يُونُسُ وَالْحُوتُ', txt: 'Yunus est parti sans la permission d’Allah. Un grand poisson l’a avalé. Dans le ventre du poisson, il a invoqué Allah. Puis Allah l’a sauvé.' },
         { t: '📖 La première révélation', ar: 'أَوَّلُ الْوَحْيِ', txt: 'Dans la grotte de Hira, l’ange Jibrîl est venu vers le Prophète Muhammad ﷺ. Il lui a dit : « Lis ! » C’était le début de la révélation du Coran.' }
       ];
+      /* Les 6 récits ci-dessus sont résumés de mémoire (Mistral v2.1) : masqués tant que Kamel n'a pas validé une source.
+         Pour les montrer : localStorage 'sour-histoires-ok' = true (réglage à ajouter avec la source). */
+      if (!LS.get('sour-histoires-ok', false)) {
+        note(vue, 'Kamel ajoute ici les histoires, une fois les sources validées. En attendant, touchez un nom pour l\u2019entendre.', 'info');
+        PROPHETES.forEach(p => gr.append(cardBtn('🌟', p, '', () => say(p, 'fr'))));
+        vue.append(gr); return;
+      }
       const faits = LS.get('sour-histoires', []);
-      note(vue, 'Histoires courtes à écouter. Textes à faire valider par Kamel (source à citer).', 'info');
+      note(vue, 'Histoires courtes à écouter.', 'info');
       EPISODES.forEach((e, k) => {
         const fait = faits.includes(k);
         const b = cardBtn(e.t.split(' ')[0], e.t.slice(e.t.indexOf(' ') + 1), (fait ? '✔ Lu' : 'À écouter'), () => {
-          const zone = vue.querySelector('.histo-zone') || vue.append(el('div', { className: 'histo-zone' }));
+          let zone = vue.querySelector('.histo-zone'); if (!zone) { zone = el('div', { className: 'histo-zone' }); vue.append(zone) }
           zone.replaceChildren();
           const row = el('div', { className: 'brow' });
           row.append(el('h3', { textContent: e.t }), el('p', { className: 'ar', dir: 'rtl', textContent: e.ar }), el('p', { textContent: e.txt }));
@@ -427,7 +434,7 @@ REG({
       const acts = el('div', { className: 'tools' });
       acts.append(bigBtn('🎤 Je réponds à voix haute', 'ghost', async () => {
         const r = await S().services.micro.enregistrer(15000);
-        if (r) { const f = LS.get('sour-dialogues', []); if (!f.includes(d.t)) { f.push(d.t); LS.set('sour-dialogues', f) } }
+        if (r && r.blob && r.blob.size > 3000) { const f = LS.get('sour-dialogues', []); if (!f.includes(d.t)) { f.push(d.t); LS.set('sour-dialogues', f) } }
         if (!r) { say('Le micro est bloqué.', 'fr'); return }
         new Audio(URL.createObjectURL(r.blob)).play().catch(() => {});
       }));

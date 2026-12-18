@@ -187,7 +187,7 @@ function make(c){
   prog.resume={date:today(),c:k.id,short,i:si};save();
   if(!prog.pre){go.after=()=>remind();preScreen();return}remind()}
  function showAide(m){const a=$(id('aide'));if(!a||!window.AIDE)return;const GL=window.GL||{fr2en:{}};a.innerHTML=AIDE.html({tr:AIDE.lat(m.ar),en:GL.fr2en[m.fr]||'',ar:m.ar})}
- function begin(){if(forceShort&&circ){short=true;steps=(circ.short||steps).slice();si=0}
+ function begin(){if(forceShort&&circ){short=true;steps=(circ.short||steps).slice();si=0;forceShort=false}
   runStep()}
  /* ----- boucle d'animation ----- */
  function stopAnim(){cancelAnimationFrame(raf);raf=0;clearTimeout(restTimer)}
@@ -199,13 +199,14 @@ function make(c){
   $(id('cap')).textContent=m.fr;showAide(m);$(id('cnt')).textContent='';$(id('item')).textContent=(m.mat||'');
   stopped=false;mode='demo';t0=performance.now();lastCycle=-1;A.title(c.title+' '+(si+1)+' / '+steps.length);A.show(id('mv'));
   say(m.ar+'. اُنْظُرِي إِلَيَّ',.75);tick()}
+ let holdSw=0;
  function tick(){const m=MV[steps[si]],now=performance.now(),el=now-t0,cycle=m.kf.length*m.d*slow*1000;
   const cyc=Math.floor(el/cycle);
-  if(mode==='demo'){if(cyc>=(m.hold?1:2)){mode='with';t0=performance.now();lastCycle=-1;say('اِتْبَعِينِي الْآنَ'+(m.hold?'':'. '+NUM[0]),.8);$(id('cnt')).textContent=m.hold?'':'1 / '+reps;cz.mouth&&0;}}
+  if(mode==='demo'){if(cyc>=(m.hold?1:2)){mode='with';t0=performance.now();lastCycle=-1;holdSw=0;say('اِتْبَعِينِي الْآنَ'+(m.hold?'':'. '+NUM[0]),.8);$(id('cnt')).textContent=m.hold?'':'1 / '+reps;}}
   else if(mode==='with'){
    if(m.hold){const left=Math.ceil((m.hold*1000-el)/1000);$(id('cnt')).textContent=left>0?left:'';if(el>=m.hold*1000){mode='';next();return}}
    else{if(cyc!==lastCycle){lastCycle=cyc;if(cyc>=reps){mode='';say('أَحْسَنْتِ');next();return}$(id('cnt')).textContent=(cyc+1)+' / '+reps;if(cyc>0)say(NUM[Math.min(cyc,NUM.length-1)],.9)}}}
-  const P=poseAt(m,m.hold?0:el,slow);if(m.hold)Object.assign(P,m.kf[0]);
+  const P=poseAt(m,m.hold?0:el,slow);if(m.hold){let hk=m.kf[0];if(m.kf.length>2){const half=mode==='with'?el>=m.hold*500:el>=cycle/2;if(half)hk=m.kf[2];if(mode==='with'&&half&&!holdSw){holdSw=1;say('وَالْآنَ الرِّجْلُ الْأُخْرَى',.8)}}Object.assign(P,hk)}
   P.wk=(mode==='with'&&Math.floor(el/1500)%9===8)?1:0;applyPose(P);
   raf=requestAnimationFrame(tick)}
  function next(){stopAnim();showHalo('',false);si++;prog.resume={date:today(),c:circ.id,short,i:si};save();
