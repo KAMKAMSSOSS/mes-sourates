@@ -25,6 +25,7 @@ if (!state || state.v !== 1 || !Array.isArray(state.installees) || !Array.isArra
   state = { v: 1, installees: [...DEF8], favoris: [...DEF8] };
   LS.set('sour-apps', state); // migration additive : aucune clé existante touchée
 }
+if (!Array.isArray(state.retirees)) state.retirees = []; // v2.0.16 : applis éliminées de la Bibliothèque (leurs données ne sont jamais effacées)
 if (!Array.isArray(state.etoiles)) state.etoiles = []; // favoris étoilés ; 'favoris' = sur l'accueil, dans l'ordre affiché
 const save = () => LS.set('sour-apps', state);
 
@@ -37,7 +38,7 @@ function register(app) {
   REG.set(app.id, app);
   return app;
 }
-const apps = () => [...REG.values()];
+const apps = () => [...REG.values()].filter(a => !state.retirees.includes(a.id));
 function etat(id) {
   const a = REG.get(id);
   if (!a) return { installe: false, favori: false, etoile: false };
@@ -348,7 +349,35 @@ async function clic2(ev) {
   if (Date.now() - finGlisse < 400) return;
   const f = ev.target.closest('[data-filtre]');
   if (f) { filtre = f.getAttribute('data-filtre'); peindreBiblio(); return }
-  const b = ev.target.closest('[data-action]'); if (!b) return;
+  const b = ev.target.closest('[data-action]');
+  const act0 = b && b.getAttribute('data-action');
+  if (act0 === 'selmode') { selMode = true; selSet.clear(); peindreBiblio(); return }
+  if (act0 === 'annulsel') { selMode = false; selSet.clear(); peindreBiblio(); return }
+  if (act0 === 'toutsel') { document.querySelectorAll('#biblio-liste .btile').forEach(t => selSet.add(t.getAttribute('data-app'))); peindreBiblio(); return }
+  if (act0 === 'restaurer') {
+    if (!state.retirees.length) return;
+    if (!window.confirm('Remettre les ' + state.retirees.length + ' applis éliminées dans la Bibliothèque ?')) return;
+    state.retirees = []; save(); peindreBiblio(); dire('Applis remises dans la Bibliothèque'); return;
+  }
+  if (act0 === 'eliminer') {
+    const ids = [...selSet].filter(id => REG.has(id)); if (!ids.length) return;
+    const noms = ids.slice(0, 6).map(nomDe).join(', ') + (ids.length > 6 ? '…' : '');
+    if (!window.confirm('Éliminer définitivement ' + ids.length + ' appli(s) de la Bibliothèque ?\n' + noms + '\n\nElles disparaissent de l’accueil et de la Bibliothèque. Votre travail déjà fait est gardé.')) return;
+    for (const id of ids) {
+      if (!state.retirees.includes(id)) state.retirees.push(id);
+      state.installees = state.installees.filter(x => x !== id);
+      state.favoris = state.favoris.filter(x => x !== id);
+      state.etoiles = state.etoiles.filter(x => x !== id);
+      try { stats('elimine', id) } catch (e) {}
+    }
+    save(); selMode = false; selSet.clear(); repeindre(); peindreBiblio();
+    dire(ids.length + ' appli(s) éliminée(s)'); return;
+  }
+  if (selMode) {
+    const tt = ev.target.closest('#biblio-liste .btile');
+    if (tt) { const id = tt.getAttribute('data-app'); if (selSet.has(id)) selSet.delete(id); else selSet.add(id); peindreBiblio(); return }
+  }
+  if (!b) return;
   const act = b.getAttribute('data-action');
   if (act === 'taille') { LS.set('sour-taille', colonnes() % 3 + 1); peindreAccueil(); return }
   if (act === 'verrou') { LS.set('sour-verrou', !LS.get('sour-verrou', false)); peindreAccueil(); dire(LS.get('sour-verrou') ? '🔒 Les applis ne bougent plus' : '✋ Maintenez une appli pour la déplacer'); return }
@@ -370,7 +399,8 @@ async function clic2(ev) {
 }
 
 /* ---------- bibliothèque : une seule page, 3 applis par ligne ---------- */
-let biblioY = 0, filtre = 'tout';
+let biblioY = 0, filtre = 'tout', selMode = false;
+const selSet = new Set();
 function peindreBiblio() {
   const liste = byId('biblio-liste'); if (!liste) return;
   const tous = apps().filter(a => !a.transversal).sort((x, y) => (CATS.indexOf(x.categorie) - CATS.indexOf(y.categorie)) || x.nom.fr.localeCompare(y.nom.fr, 'fr'));
@@ -379,13 +409,24 @@ function peindreBiblio() {
     const p = el('button', { type: 'button', textContent: nom, className: filtre === k ? 'on' : '' });
     p.setAttribute('data-filtre', k); puces.append(p);
   });
-  const blocs = [puces];
+  const outils = el('div', { className: 'bpuces bsel' });
+  if (!selMode) {
+    outils.append(bouton('selmode', '☑ Choisir plusieurs', ''));
+    if (state.retirees.length) outils.append(bouton('restaurer', '↩ Remettre les éliminées (' + state.retirees.length + ')', ''));
+  } else {
+    const n = selSet.size;
+    const el1 = bouton('eliminer', '🗑 Éliminer définitivement (' + n + ')', 'danger'); if (!n) el1.disabled = true;
+    outils.append(el1, bouton('toutsel', '☑ Tout choisir', ''), bouton('annulsel', '✖ Terminer', ''));
+  }
+  const blocs = [puces, outils];
+  if (selMode) blocs.push(el('p', { className: 'lead', textContent: 'Touchez les applis à éliminer : elles se cochent. Puis touchez « Éliminer définitivement ».' }));
   CATS.forEach(cat => {
     const l = tous.filter(a => a.categorie === cat && (filtre === 'tout' || filtre === cat || (filtre === 'etoiles' && etat(a.id).etoile))); if (!l.length) return;
     const grille = el('div', { className: 'bgrille' });
     l.forEach(a => {
       const e = etat(a.id);
-      const t = el('div', { className: 'btile' + (e.installe ? ' inst' : '') });
+      const t = el('div', { className: 'btile' + (e.installe ? ' inst' : '') + (selMode ? ' selmode' : '') + (selMode && selSet.has(a.id) ? ' sel' : '') });
+      if (selMode) t.append(el('span', { className: 'selcase', textContent: selSet.has(a.id) ? '✔' : '' }));
       t.setAttribute('data-app', a.id);
       const haut = bouton('gerer', '', 'btile-haut', a.nom.fr + ' : en savoir plus');
       haut.append(el('span', { className: 'bico', textContent: a.icone || '📦' }), el('span', { className: 'bnom', textContent: a.nom.fr }));
@@ -399,6 +440,7 @@ function peindreBiblio() {
   liste.replaceChildren(...blocs);
 }
 function biblioOuvrir() {
+  selMode = false; selSet.clear();
   peindreBiblio();
   window.APP.title('Bibliothèque');
   window.APP.show('v-biblio');
@@ -563,7 +605,7 @@ function init() {
 
 /* disposition officielle publiée par le mode admin */
 function imposer(s) {
-  state = { v: 1, installees: [...s.installees], favoris: [...s.favoris], etoiles: [...(s.etoiles || [])] };
+  state = { v: 1, installees: [...s.installees], favoris: [...s.favoris], etoiles: [...(s.etoiles || [])], retirees: [...(state.retirees || [])] };
   save(); repeindre();
 }
 const disposition = () => JSON.parse(JSON.stringify(state));
