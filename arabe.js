@@ -37,6 +37,8 @@ WORDS(['medecin','🧑‍⚕️','Médecin et rendez-vous'],[['طبيب','طَب
 WORDS(['fetes','🌙','Religion et fêtes'],[['قرآن','قُرْآن','📖','le Coran'],['دعاء','دُعَاء','🤲','la prière (invocation)'],['عيد','عِيد','🎉','la fête'],['هلال','هِلَال','🌙','le croissant']]),
 WORDS(['phrases','💬','Phrases'],[['مرحبا','مَرْحَبًا','👋','bonjour'],['شكرا','شُكْرًا','🙏','merci'],['من فضلك','مِنْ فَضْلِكِ','🤲','s\'il te plaît'],['صباح الخير','صَبَاحُ الخَيْر','☀️','bonjour (le matin)'],['مع السلامة','مَعَ السَّلَامَة','🚪','au revoir'],['كيف حالك','كَيْفَ حَالُكِ','🤝','comment vas-tu ?']])
 ];
+/* v2.0.15 : contenu supplémentaire (contenu-plus.js) ; la forme sans voyelles est calculée */
+{const strip=s=>s.replace(/[\u064B-\u0652\u0670]/g,'');const vus=new Set(AR_THEMES.flatMap(t=>t.items.map(i=>i.id)));(window.CONTENU_PLUS&&CONTENU_PLUS.ar||[]).forEach(x=>{const w=WORDS([x.id,x.ic||'',x.t||''],x.rows.map(r=>[strip(r[0]),r[0],r[1],r[2]])).items.filter(i=>!vus.has(i.id)&&vus.add(i.id));const ex=AR_THEMES.find(t=>t.id===x.id);if(ex)ex.items.push(...w);else if(x.t&&w.length)AR_THEMES.push({id:x.id,ic:x.ic,t:x.t,items:w})})}
 const ALLA=AR_THEMES.flatMap(t=>t.items.map(i=>Object.assign({th:t.id},i)));
 const BYID=Object.fromEntries(ALLA.map(i=>[i.id,i]));
 const BRAVO=['Bravo ! 🌟','Très bien !','Super !','Magnifique !','Bravo, tu avances bien !'];

@@ -29,6 +29,8 @@ const THEMES=[
 /* bug 9 : prénom réglable (sour-prenom) */
 (function(){const g=k=>{try{const v=localStorage.getItem(k);return v==null?'':JSON.parse(v)}catch(e){return ''}};const p=g('sour-prenom');THEMES.forEach(th=>(th.items||[]).forEach(it=>{if(typeof it.e==='string'&&it.e.indexOf('Amina')>=0){if(p){it.e=it.e.replace(/Amina/g,p);it.s=(it.s||'').replace(/A-mi-na/g,p)}else{it.e='My name is…';it.s='My name is'}}}))})();
 if(window.EN_DATA)THEMES.push(...window.EN_DATA.themes);
+/* v2.0.15 : contenu supplémentaire (contenu-plus.js) */
+(window.CONTENU_PLUS&&CONTENU_PLUS.en||[]).forEach(x=>{if(THEMES.some(t=>t.id===x.id))return;THEMES.push({id:x.id,ic:x.ic,t:x.t,sub:x.sub,items:x.rows.map((r,i)=>({id:x.id+'/'+(i+1),e:r[0],s:r[1],p:r[2],a:r[3],w:null}))})});
 const ALL=THEMES.flatMap(t=>t.items.map(i=>Object.assign({th:t.id},i)));
 const BRAVO=['Bravo ! 🌟','Très bien !','Super !','Magnifique !','Bravo, tu avances bien !'];
 const GENTLE=['On regarde la bonne réponse, doucement.','Ce n\'est pas grave, on le revoit plus tard.','Écoute encore, ça vient.'];
