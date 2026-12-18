@@ -93,13 +93,22 @@ REG({
   ouvrir(vue) {
     titre(vue, '⭐ Mes 3 versets du jour');
     const prog = LS.get('sour-prog', {});
-    const choix = [];
+    const jour = new Date().toISOString().slice(0, 10);
+    const graine = [...jour].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 11);
+    const melange = l => l.map((x, k) => [((graine ^ (k * 2654435761)) >>> 0) % 100003, x]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
+    let choix = [];
     for (const s of SURAHS()) {
       const p = prog[s.n] || {};
       s.v.forEach((v, i) => { if (p[i] && p[i].mem > 0) choix.push({ n: s.n, i }) });
-      if (choix.length >= 3) break;
     }
-    if (!choix.length) { note(vue, 'Aucun verset appris pour le moment : écrivez d\u2019abord des sourates dans « Apprentissage du Coran » avec le mode « De mémoire ».', 'info'); return }
+    let nouveaux = false;
+    if (!choix.length) {
+      nouveaux = true;
+      [1, 112, 113, 114, 108, 103].forEach(n => { const s = SURAHS().find(x => x.n === n); if (s) s.v.forEach((v, i) => choix.push({ n, i })) });
+      note(vue, 'Vous n\u2019avez pas encore de verset écrit de mémoire. Voici trois versets courts pour commencer aujourd\u2019hui : écoutez-les, puis apprenez-les.', 'info');
+      if (!choix.length) return;
+    }
+    choix = melange(choix);
     const l = el('div', { className: 'cards' });
     choix.slice(0, 3).forEach(c => {
       const s = SURAHS().find(x => x.n === c.n);
@@ -107,7 +116,7 @@ REG({
       row.append(el('p', { textContent: SURAH_NOM(c.n) + ' · verset ' + (c.i + 1) }));
       row.append(el('p', { className: 'ar', dir: 'rtl', textContent: s.v[c.i] }));
       const acts = el('div', { className: 'tools' });
-      acts.append(bigBtn('✍️ Réviser ce verset', 'primary', () => { if (window.CAPP) CAPP.open(c.n, c.i, true) }));
+      acts.append(bigBtn(nouveaux ? '✍️ Apprendre ce verset' : '✍️ Réviser ce verset', 'primary', () => { if (window.CAPP) { if (nouveaux) CAPP.open(c.n, c.i); else CAPP.open(c.n, c.i, true) } }));
       acts.append(bigBtn('🔊 L\u2019écouter', 'ghost', () => { try { window.CA && CA.play(c.n, [c.i], {}) } catch (e) {} }));
       row.append(acts); l.append(row);
     });
@@ -128,6 +137,11 @@ REG({
       else note(vue, 'Kamel doit d\u2019abord régler la ville et la méthode de calcul (réglages PC1). En attendant, demandez les horaires à Kamel.', 'info');
     });
     note(vue, 'Rappel : la prière du vendredi (Jumu\u2019a) se fait à la mosquée.', 'try');
+    vue.append(el('h3', { textContent: 'Les 5 prières de la journée' }));
+    const P5 = [['🌄', 'Fajr, à l\u2019aube', 'صَلَاةُ الْفَجْرِ', 2], ['☀️', 'Dhuhr, à midi', 'صَلَاةُ الظُّهْرِ', 4], ['🌤️', 'Asr, l\u2019après-midi', 'صَلَاةُ الْعَصْرِ', 4], ['🌇', 'Maghrib, au coucher du soleil', 'صَلَاةُ الْمَغْرِبِ', 3], ['🌙', 'Isha, la nuit', 'صَلَاةُ الْعِشَاءِ', 4]];
+    const gr = el('div', { className: 'cards subj' });
+    P5.forEach(p => gr.append(cardBtn(p[0], p[1], p[3] + ' rak\u2019a · touchez pour entendre le nom en arabe', () => say(p[2], 'ar'))));
+    vue.append(gr);
   }
 });
 
@@ -144,15 +158,37 @@ const ADHKAR = [
   { fr: 'Grâce à Dieu (tout va bien)', ar: 'الْحَمْدُ لِلَّهِ' },
   { fr: 'Que Dieu te guérisse', ar: 'شَافَاكِ اللَّهُ' }
 ];
+ADHKAR.push(...((window.CONTENU_PLUS || {}).adhkar || []));
 
 /* ---------- 13 · Invocations du jour ---------- */
 REG({
   id: 'invocations', numero: 13, nom: { fr: 'Invocations du jour', ar: 'أَذْكَارُ الْيَوْم' }, icone: '📿', categorie: 'foi',
   consigne: 'Touchez une invocation pour l\u2019entendre en arabe, puis répétez-la.',
-  meta: 'Petites invocations à répéter',
+  meta: 'Invocations à écouter, répéter et compter',
   stockage: [],
   ouvrir(vue) {
     titre(vue, '📿 Invocations du jour');
+    const cpt = el('div'); vue.append(cpt);
+    const jour = new Date().toISOString().slice(0, 10);
+    const compter = a => {
+      const total = a.n || 33;
+      const st = LS.get('sour-dhikr', {}); if (st.jour !== jour) { st.jour = jour; st.c = {} }
+      cpt.replaceChildren();
+      const row = el('div', { className: 'brow' });
+      const nb = el('p', { style: 'font-size:64px;font-weight:800;text-align:center;margin:8px 0' });
+      const maj = () => { nb.textContent = (st.c[a.ar] || 0) + ' / ' + total };
+      row.append(el('h3', { textContent: '📿 Mon chapelet' }), el('p', { className: 'ar', dir: 'rtl', textContent: a.ar }), el('p', { textContent: a.fr }), nb);
+      const acts = el('div', { className: 'tools' });
+      const gros = bigBtn('👆 Je touche à chaque fois', 'primary', () => {
+        st.c[a.ar] = (st.c[a.ar] || 0) + 1; LS.set('sour-dhikr', st); maj();
+        try { if (navigator.vibrate) navigator.vibrate(30) } catch (e) {}
+        if (st.c[a.ar] === total) say('Bravo, ' + total + ' fois. Que Dieu accepte.', 'fr');
+      });
+      gros.style.minHeight = '140px';
+      acts.append(gros, bigBtn('🔊 Écouter', 'ghost', () => say(a.ar, 'ar')), bigBtn('↺ Recommencer', 'ghost', () => { st.c[a.ar] = 0; LS.set('sour-dhikr', st); maj() }), bigBtn('✖ Fermer', 'ghost', () => cpt.replaceChildren()));
+      row.append(acts); cpt.append(row); maj();
+      try { cpt.scrollIntoView({ behavior: 'smooth', block: 'start' }) } catch (e) {}
+    };
     const l = el('div', { className: 'cards' });
     ADHKAR.forEach(a => {
       const row = el('div', { className: 'brow' });
@@ -160,6 +196,7 @@ REG({
       const acts = el('div', { className: 'tools' });
       acts.append(bigBtn('🔊 Écouter en arabe', 'primary', () => say(a.ar, 'ar')));
       acts.append(bigBtn('🔊 Lire en français', 'ghost', () => say(a.fr, 'fr')));
+      acts.append(bigBtn('📿 Compter (' + (a.n || 33) + ' fois)', 'ghost', () => compter(a)));
       row.append(acts); l.append(row);
     });
     vue.append(l);
@@ -168,13 +205,14 @@ REG({
 
 /* ---------- 65 · L'invocation du moment ---------- */
 const MOMENTS = [
-  { m: '🍽️ Avant de manger', fr: 'Au nom de Dieu', ar: 'بِسْمِ اللَّهِ', av: 'Avant de manger' },
-  { m: '🏠 En sortant de la maison', fr: 'Je confie à Dieu ma sortie et mon retour', ar: 'بِسْمِ اللَّهِ، تَوَكَّلْتُ عَلَى اللَّهِ', av: 'En sortant' },
-  { m: '😴 Avant de dormir', fr: 'Au nom de Dieu, je m\u2019endors', ar: 'بِاسْمِكَ اللَّهُمَّ أَمُوتُ وَأَحْيَا', av: 'Avant de dormir' },
-  { m: '☀️ En se réveillant', fr: 'Louange à Dieu qui nous a rendus la vie', ar: 'الْحَمْدُ لِلَّهِ الَّذِي أَحْيَانَا بَعْدَ مَا أَمَاتَنَا', av: 'Au réveil' },
-  { m: '🚗 En voyage', fr: 'Dieu nous accompagne', ar: 'سُبْحَانَ الَّذِي سَخَّرَ لَنَا', av: 'En voyage' },
-  { m: '🤒 En cas de maladie', fr: 'Que Dieu te guérisse', ar: 'اللَّهُمَّ اشْفِ', av: 'Maladie' }
+  { m: '🍽️ Avant de manger', fr: 'Au nom de Dieu', ar: 'بِسْمِ اللَّهِ', av: 'Avant de manger', h: [11, 13] },
+  { m: '🏠 En sortant de la maison', fr: 'Au nom de Dieu, je place ma confiance en Dieu, il n\u2019y a de force que par Dieu', ar: 'بِسْمِ اللَّهِ، تَوَكَّلْتُ عَلَى اللَّهِ، وَلَا حَوْلَ وَلَا قُوَّةَ إِلَّا بِاللَّهِ', av: 'En sortant' },
+  { m: '😴 Avant de dormir', fr: 'En Ton nom, ô Dieu, je meurs et je vis', ar: 'بِاسْمِكَ اللَّهُمَّ أَمُوتُ وَأَحْيَا', av: 'Avant de dormir', h: [21, 24] },
+  { m: '☀️ En se réveillant', fr: 'Louange à Dieu qui nous a rendus la vie', ar: 'الْحَمْدُ لِلَّهِ الَّذِي أَحْيَانَا بَعْدَ مَا أَمَاتَنَا وَإِلَيْهِ النُّشُورُ', av: 'Au réveil', h: [4, 5] },
+  { m: '🚗 En voyage', fr: 'Gloire à Celui qui a mis ceci à notre service', ar: 'سُبْحَانَ الَّذِي سَخَّرَ لَنَا هَٰذَا وَمَا كُنَّا لَهُ مُقْرِنِينَ', av: 'En voyage' },
+  { m: '🤒 En cas de maladie', fr: 'Ô Dieu, Seigneur des gens, enlève le mal et guéris, c\u2019est Toi qui guéris', ar: 'اللَّهُمَّ رَبَّ النَّاسِ، أَذْهِبِ الْبَأْسَ، اشْفِ أَنْتَ الشَّافِي', av: 'Maladie' }
 ];
+MOMENTS.push(...((window.CONTENU_PLUS || {}).moments || []));
 REG({
   id: 'invoc-moment', numero: 65, nom: { fr: 'L\u2019invocation du moment', ar: 'دُعَاءُ الْمُنَاسَبَة' }, icone: '🤲', categorie: 'foi',
   consigne: 'Où en êtes-vous ? Touchez le moment, puis écoutez l\u2019invocation en arabe et répétez-la.',
@@ -182,16 +220,27 @@ REG({
   stockage: [],
   ouvrir(vue) {
     titre(vue, '🤲 L\u2019invocation du moment');
-    const gr = el('div', { className: 'cards subj' });
-    MOMENTS.forEach(mo => gr.append(cardBtn(mo.m.split(' ')[0], mo.m.slice(mo.m.indexOf(' ') + 1), mo.fr, () => {
+    const montrer = mo => {
       let zone = vue.querySelector('.moment-zone'); if (!zone) { zone = el('div', { className: 'moment-zone' }); vue.querySelector('h2').after(zone) }
       zone.replaceChildren();
       const row = el('div', { className: 'brow' });
       row.append(el('h3', { textContent: mo.m }), el('p', { textContent: mo.fr }), el('p', { className: 'ar', dir: 'rtl', textContent: mo.ar }));
       const acts = el('div', { className: 'tools' });
       acts.append(bigBtn('🔊 Écouter en arabe', 'primary', () => say(mo.ar, 'ar')));
+      acts.append(bigBtn('🐢 Écouter lentement', 'ghost', () => { const vo = window.VOIX; if (vo) vo.say(mo.ar, 'ar', { slow: true }); else say(mo.ar, 'ar') }));
+      acts.append(bigBtn('🔊 Lire en français', 'ghost', () => say(mo.fr, 'fr')));
       row.append(acts); zone.append(row);
-    })));
+      try { zone.scrollIntoView({ behavior: 'smooth', block: 'start' }) } catch (e) {}
+    };
+    const h = new Date().getHours();
+    const now = MOMENTS.filter(mo => mo.h && h >= mo.h[0] && h < mo.h[1]);
+    if (now.length) {
+      const top = el('div', { className: 'tools' });
+      now.forEach(mo => top.append(bigBtn('🕐 En ce moment : ' + mo.m, 'primary', () => montrer(mo))));
+      vue.append(top);
+    }
+    const gr = el('div', { className: 'cards subj' });
+    MOMENTS.forEach(mo => gr.append(cardBtn(mo.m.split(' ')[0], mo.m.slice(mo.m.indexOf(' ') + 1), mo.fr, () => montrer(mo))));
     vue.append(gr);
   }
 });
@@ -369,14 +418,58 @@ REG({
 /* ---------- 21 · Ma séance du jour ---------- */
 REG({
   id: 'ma-seance', numero: 21, nom: { fr: 'Ma séance du jour', ar: 'حِصَّتِي الْيَوْم' }, icone: '📅', categorie: 'langues',
-  consigne: 'Une petite séance chaque jour : un mot arabe, un mot français, un verset du Coran. Touchez ce que vous voulez faire maintenant.',
+  consigne: 'Une petite séance chaque jour, étape par étape : un mot en arabe, un mot en français, une invocation, un nom de Dieu et un verset. Touchez « C\u2019est fait » après chaque étape.',
   meta: 'La séance quotidienne guidée',
   stockage: ['sour-mots'],
   ouvrir(vue) {
     titre(vue, '📅 Ma séance du jour');
-    const mots = LS.get('sour-mots', []);
-    const m = mots.length ? mots[Math.floor(Math.random() * mots.length)] : null;
-    if (m) note(vue, 'Mot du jour déjà appris : « ' + m.fr + ' » (' + m.ar + ')', 'good');
+    const jour = new Date().toISOString().slice(0, 10);
+    const hier = new Date(Date.now() - 864e5).toISOString().slice(0, 10);
+    const graine = [...jour].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
+    const choisir = (l, k) => l[(graine + k * 7919) % l.length];
+    const m1 = choisir(MOTS, 1), m2 = choisir(MOTS, 2), dh = choisir(ADHKAR, 3);
+    const as = (window.ASMA_DATA && window.ASMA_DATA.length) ? choisir(window.ASMA_DATA, 4) : null;
+    const ETAPES = [
+      { k: 'ar', t: '🌙 Un mot en arabe', img: m1[0], fr: m1[1], ar: m1[2], mot: { fr: m1[1], ar: m1[2] } },
+      { k: 'fr', t: '🇫🇷 Un mot en français', img: m2[0], fr: m2[1], ar: m2[2], mot: { fr: m2[1], ar: m2[2] }, frFort: true },
+      { k: 'dh', t: '📿 Une invocation', fr: dh.fr, ar: dh.ar },
+      as ? { k: 'as', t: '✨ Un nom de Dieu', img: as[3], fr: as[1] + ' : ' + as[2], ar: as[0] } : null,
+      { k: 'co', t: '📖 Un verset du Coran', fr: 'Réviser ou découvrir trois versets aujourd\u2019hui.', coran: true }
+    ].filter(Boolean);
+    const etapes = el('div'); vue.append(etapes);
+    const peindre = () => {
+      const st0 = LS.get('sour-seance', {}); const st = st0.jour === jour ? st0 : { jour, fait: [] };
+      const serie = LS.get('sour-seance-serie', { last: '', n: 0 });
+      const nf = ETAPES.filter(e => st.fait.includes(e.k)).length;
+      etapes.replaceChildren();
+      etapes.append(el('p', { className: 'msg on ' + (nf === ETAPES.length ? 'good' : 'info'), textContent: (nf === ETAPES.length ? '🎉 Séance terminée ! ' : 'Étapes faites aujourd\u2019hui : ' + nf + ' sur ' + ETAPES.length + '. ') + (serie.n > 1 && (serie.last === jour || serie.last === hier) ? '🔥 ' + serie.n + ' jours de suite.' : '') }));
+      ETAPES.forEach(e => {
+        const fait = st.fait.includes(e.k);
+        const row = el('div', { className: 'brow' });
+        if (fait) row.style.opacity = .6;
+        row.append(el('h3', { textContent: (fait ? '✅ ' : '') + e.t }));
+        if (e.img) row.append(el('p', { textContent: e.img, style: 'font-size:54px;text-align:center;margin:4px 0' }));
+        row.append(el('p', { textContent: e.fr, style: e.frFort ? 'font-size:1.6em;font-weight:800;text-align:center' : '' }));
+        if (e.ar) row.append(el('p', { className: 'ar', dir: 'rtl', textContent: e.ar }));
+        const acts = el('div', { className: 'tools' });
+        if (e.ar && !e.frFort) acts.append(bigBtn('🔊 Écouter en arabe', 'primary', () => say(e.ar, 'ar')));
+        if (e.frFort) acts.append(bigBtn('🔊 Écouter en français', 'primary', () => say(e.fr, 'fr')), bigBtn('🔊 Le sens en arabe', 'ghost', () => say(e.ar, 'ar')));
+        if (e.k === 'ar') acts.append(bigBtn('🔊 Le mot en français', 'ghost', () => say(e.fr, 'fr')));
+        if (e.coran) acts.append(bigBtn('⭐ Mes 3 versets du jour', 'primary', () => S().ouvrir('coran-revision')));
+        if (!fait) acts.append(bigBtn('✅ C\u2019est fait', 'ghost', () => {
+          st.fait.push(e.k); LS.set('sour-seance', st);
+          if (e.mot) { const l = LS.get('sour-mots', []); l.push({ fr: e.mot.fr, ar: e.mot.ar, date: jour }); LS.set('sour-mots', l.slice(-300)) }
+          if (ETAPES.every(x => st.fait.includes(x.k)) && serie.last !== jour) {
+            LS.set('sour-seance-serie', { last: jour, n: serie.last === hier ? serie.n + 1 : 1 });
+            say('Bravo, la séance du jour est terminée !', 'fr');
+          } else say('Bravo !', 'fr');
+          peindre();
+        }));
+        row.append(acts); etapes.append(row);
+      });
+    };
+    peindre();
+    vue.append(el('h3', { textContent: 'Pour aller plus loin' }));
     const gr = el('div', { className: 'cards' });
     gr.append(cardBtn('🌙', 'Un mot arabe', 'Ouvrir l\u2019apprentissage de l\u2019arabe', () => window.SOURATES.ouvrir('arabe')));
     gr.append(cardBtn('🇫🇷', 'Un mot français', 'Ouvrir l\u2019apprentissage du français', () => window.SOURATES.ouvrir('francais')));
@@ -398,7 +491,7 @@ const DIALOGUES = [
   { t: '💊 À la pharmacie', l: [
     { fr: 'Bonjour, avez-vous ce médicament ?', ar: 'السَّلَامُ عَلَيْكُمْ، هَلْ لَدَيْكُمْ هَذَا الدَّوَاءُ؟' },
     { fr: 'À quelle heure le prendre ?', ar: 'فِي أَيِّ سَاعَةٍ آخُذُهُ؟' },
-    { fr: 'Merci beaucoup.', ar: 'شكراً جزيلاً.' } ] },
+    { fr: 'Merci beaucoup.', ar: 'شُكْرًا جَزِيلًا.' } ] },
   { t: '🛒 Au marché', l: [
     { fr: 'Bonjour, ces tomates sont à combien le kilo ?', ar: 'السَّلَامُ عَلَيْكُمْ، بِكَمِ الْكِيلُو مِنَ الطَّمَاطِمِ؟' },
     { fr: 'Je voudrais deux kilos.', ar: 'أُرِيدُ ٢ كِيلُو' },
@@ -412,6 +505,7 @@ const DIALOGUES = [
     { fr: 'Où est l\u2019arrêt de la mosquée ?', ar: 'أَيْنَ مَوْقِفُ الْمَسْجِدِ؟' },
     { fr: 'Merci, au revoir.', ar: 'شُكْراً، إِلَى اللِّقَاءِ.' } ] }
 ];
+((window.CONTENU_PLUS || {}).dialogues || []).forEach(x => { const d = DIALOGUES.find(y => y.t === x.t); if (d) x.l.forEach(p => { if (!d.l.some(q => q.fr === p.fr)) d.l.push(p) }); else DIALOGUES.push(x) });
 REG({
   id: 'dialogues', numero: 48, nom: { fr: 'Parler en vrai', ar: 'الْحِوَارُ فِي الْحَيَاة' }, icone: '💬', categorie: 'langues',
   consigne: 'Choisissez une situation de la vraie vie. Écoutez chaque phrase en arabe, puis entraînez-vous à répondre avec le micro.',
@@ -429,8 +523,13 @@ REG({
         row.append(el('p', { textContent: p.fr }), el('p', { className: 'ar', dir: 'rtl', textContent: p.ar }));
         const acts = el('div', { className: 'tools' });
         acts.append(bigBtn('🔊 Écouter en arabe', 'primary', () => say(p.ar, 'ar')));
+        acts.append(bigBtn('🔊 En français', 'ghost', () => say(p.fr, 'fr')));
         row.append(acts); box.append(row);
       });
+      const tout = (k) => { const vo = window.VOIX; if (!vo || k >= d.l.length) return; vo.say(d.l[k].fr, 'fr', { onend: () => vo.say(d.l[k].ar, 'ar', { onend: () => setTimeout(() => tout(k + 1), 600) }) }) };
+      const top = el('div', { className: 'tools' });
+      top.append(bigBtn('▶ Écouter tout le dialogue', 'primary', () => tout(0)));
+      box.prepend(el('h3', { textContent: d.t }), top);
       const acts = el('div', { className: 'tools' });
       acts.append(bigBtn('🎤 Je réponds à voix haute', 'ghost', async () => {
         const r = await S().services.micro.enregistrer(15000);
@@ -453,8 +552,17 @@ REG({
   ouvrir(vue) {
     titre(vue, '🔁 Mes mots d\u2019hier');
     const hier = new Date(Date.now() - 864e5).toISOString().slice(0, 10);
-    const mots = LS.get('sour-mots', []).filter(m => m.date === hier);
-    if (!mots.length) { note(vue, 'Aucun mot appris hier. Apprenez des mots dans « Mots de la maison » aujourd\u2019hui, ils seront là demain.', 'info'); return }
+    const tous = LS.get('sour-mots', []);
+    let mots = tous.filter(m => m.date === hier);
+    if (!mots.length) {
+      const vus = new Set(); mots = tous.slice().reverse().filter(m => !vus.has(m.fr) && vus.add(m.fr)).slice(0, 8);
+      if (!mots.length) {
+        note(vue, 'Aucun mot appris pour le moment. Faites « Ma séance du jour » ou « Mots de la maison » : vos mots reviendront ici le lendemain.', 'info');
+        const a0 = el('div', { className: 'tools' }); a0.append(bigBtn('📅 Faire ma séance du jour', 'primary', () => S().ouvrir('ma-seance')), bigBtn('🏠 Mots de la maison', 'ghost', () => S().ouvrir('mots-maison'))); vue.append(a0);
+        return;
+      }
+      note(vue, 'Pas de mot appris hier. Voici vos derniers mots appris, pour les revoir.', 'info');
+    }
     const gr = el('div', { className: 'cards' });
     mots.forEach(m => {
       const row = el('div', { className: 'brow' });

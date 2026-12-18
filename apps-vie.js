@@ -83,8 +83,9 @@ const PRODUITS = [
   ['🍊', 'Oranges'], ['🐔', 'Poulet'], ['🐟', 'Poisson'], ['🥩', 'Viande'], ['🧂', 'Sel'], ['🫙', 'Huile'],
   ['🍞', 'Baguettes'], ['☕', 'Café'], ['🫖', 'Thé'], ['🍯', 'Miel'], ['🧼', 'Savon'], ['🧻', 'Papier toilette'],
   ['💧', 'Eau'], ['🍫', 'Chocolat'], ['🍪', 'Biscuits'], ['🍓', 'Fraises'], ['🥒', 'Concombres'], ['🥗', 'Salade'],
-  ['🫘', 'Haricots'], ['🧅', 'Ail'], ['🍋', 'Citrons'], ['🥜', 'Amandes']
+  ['🫘', 'Haricots'], ['🧄', 'Ail'], ['🍋', 'Citrons'], ['🥜', 'Amandes']
 ];
+PRODUITS.push(...((window.CONTENU_PLUS || {}).produits || []));
 REG({
   id: 'courses', numero: 31, nom: { fr: 'Mes courses', ar: 'قَائِمَةُ الْمُشْتَرَيَات' }, icone: '🛒', categorie: 'cuisine',
   consigne: 'Touchez un produit pour le cocher (ou le décocher). Dites un produit à voix haute avec le micro pour l\u2019ajouter en haut.',
@@ -134,6 +135,7 @@ const RECETTES = [
   { t: '🥙 Galette de blé aux légumes', e: ['Étalez la pâte dans un plat.', 'Garnissez de légumes coupés en lamelles.', 'Pliez les bords et enfournez 20 minutes à 180 degrés.'] },
   { t: '🍎 Compote de pommes sans sucre ajouté', e: ['Épluchez et coupez 4 pommes.', 'Mettez-les dans une casserole avec un fond d\u2019eau.', 'Laissez cuire 20 minutes à feu doux.', 'Écrasez à la fourchette. C\u2019est prêt.'] }
 ];
+RECETTES.push(...((window.CONTENU_PLUS || {}).recettes || []));
 REG({
   id: 'recettes-sante', numero: 32, nom: { fr: 'Recettes santé', ar: 'وَصَفَاتٌ صِحِّيَّة' }, icone: '🍲', categorie: 'cuisine',
   consigne: 'Choisissez une recette : elle se lit étape par étape, à voix haute si vous voulez. Recettes à faire valider par le médecin.',
@@ -544,13 +546,13 @@ const PHRASES = [
   { fr: 'Parlez plus lentement s\u2019il vous plaît.', ar: 'تَكَلَّمْ بِبُطْءٍ مِنْ فَضْلِكَ.' },
   { fr: 'Je ne comprends pas.', ar: 'لَمْ أَفْهَمْ.' },
   { fr: 'Répétez s\u2019il vous plaît.', ar: 'أَعِدْ مِنْ فَضْلِكَ.' },
-  { fr: 'Merci beaucoup.', ar: 'شكراً جزيلاً.' },
+  { fr: 'Merci beaucoup.', ar: 'شُكْرًا جَزِيلًا.' },
   { fr: 'Au revoir.', ar: 'إِلَى اللِّقَاءِ.' }
 ];
 REG({
   id: 'interprete', numero: 67, nom: { fr: 'Mon interprète', ar: 'مُتَرْجِمَتِي' }, icone: '🗣️', categorie: 'famille',
   consigne: 'Parlez français au micro : la tablette dit la phrase en arabe. Ou touchez une phrase de la liste pour l\u2019entendre en arabe. Fonctionne hors ligne avec la liste ; avec internet, n\u2019importe quelle phrase.',
-  meta: 'Interprète arabe ↔ français (10 phrases hors ligne)',
+  meta: 'Interprète arabe ↔ français (phrases prêtes hors ligne)',
   stockage: [],
   ouvrir(vue, services) {
     titre(vue, '🗣️ Mon interprète');
@@ -571,15 +573,23 @@ REG({
     acts.append(bigBtn('📜 Phrases toutes prêtes', 'ghost', () => { zone.replaceChildren(); peindreListe() }));
     vue.append(acts, zone);
     function peindreListe() {
+      const GROUPES = [{ c: '💬 L\u2019essentiel', l: PHRASES }].concat((window.CONTENU_PLUS || {}).interprete || []);
+      const choixG = el('div', { className: 'tools' });
       const gr = el('div', { className: 'cards' });
-      PHRASES.forEach(p => {
-        const row = el('div', { className: 'brow' });
-        row.append(el('p', { textContent: p.fr }), el('p', { className: 'ar', dir: 'rtl', textContent: p.ar }));
-        const aa = el('div', { className: 'tools' });
-        aa.append(bigBtn('🔊 Dire en arabe', 'primary', () => say(p.ar, 'ar')));
-        row.append(aa); gr.append(row);
-      });
-      zone.append(gr);
+      const montrer = g => {
+        gr.replaceChildren(el('h3', { textContent: g.c }));
+        g.l.forEach(p => {
+          const row = el('div', { className: 'brow' });
+          row.append(el('p', { textContent: p.fr }), el('p', { className: 'ar', dir: 'rtl', textContent: p.ar }));
+          const aa = el('div', { className: 'tools' });
+          aa.append(bigBtn('🔊 Dire en arabe', 'primary', () => say(p.ar, 'ar')));
+          aa.append(bigBtn('🔊 Dire en français', 'ghost', () => say(p.fr, 'fr')));
+          row.append(aa); gr.append(row);
+        });
+      };
+      GROUPES.forEach(g => choixG.append(bigBtn(g.c + ' (' + g.l.length + ')', 'ghost', () => montrer(g))));
+      zone.append(choixG, gr);
+      montrer(GROUPES[0]);
     }
   }
 });
@@ -593,6 +603,7 @@ REG({
   ouvrir(vue, services) {
     titre(vue, '❤️ Ma santé');
     note(vue, 'Ces chiffres sont seulement notés ici pour les montrer au médecin. Aucun conseil de traitement.', 'try');
+    note(vue, 'La glycémie se note en g/L, comme sur la plupart des lecteurs en France (par exemple 1,05 g/L).', 'info');
     services.reglages().then(reg => {
       if (reg && reg.seuils) note(vue, 'Seuils donnés par le médecin (à titre indicatif, saisis par Kamel) : ' + JSON.stringify(reg.seuils), 'info');
     });
@@ -604,7 +615,7 @@ REG({
         const row = el('div', { className: 'brow' });
         row.append(el('p', { textContent: label + ' : ' + val + ' ' + unite, style: 'font-weight:700' }));
         const acts = el('div', { className: 'tools' });
-        deltas.forEach(d => acts.append(bigBtn((d > 0 ? '+' : '') + d + ' ' + unite, 'ghost', () => { onChange(Math.round((val + d) * 10) / 10); peindre() })));
+        deltas.forEach(d => acts.append(bigBtn((d > 0 ? '+' : '') + d + ' ' + unite, 'ghost', () => { onChange(Math.round((val + d) * 100) / 100); peindre() })));
         acts.append(bigBtn('💾 Noter aujourd\u2019hui', 'primary', () => {
           onChange(val, true);
           say(label + ' noté : ' + val + ' ' + unite, 'fr');
@@ -616,7 +627,7 @@ REG({
           LS.set('sour-poids-courant', v);
           if (saveIt) { const l = LS.get('sour-sante', { poids: [], gly: [] }); l.poids.unshift({ date: Date.now(), v }); LS.set('sour-sante', { poids: l.poids.slice(0, 50), gly: l.gly }) }
         }),
-        mk('Glycémie du matin', LS.get('sour-gly-courant', 1.2), 'mmol/L', [-0.5, -0.1, 0.1, 0.5], (v, saveIt) => {
+        mk('Glycémie du matin', LS.get('sour-gly-courant', 1.0), 'g/L', [-0.1, -0.05, 0.05, 0.1], (v, saveIt) => {
           LS.set('sour-gly-courant', v);
           if (saveIt) { const l = LS.get('sour-sante', { poids: [], gly: [] }); l.gly.unshift({ date: Date.now(), v }); LS.set('sour-sante', { poids: l.poids, gly: l.gly.slice(0, 50) }) }
         })
@@ -625,7 +636,7 @@ REG({
       const hist = el('div', { className: 'cards' });
       [...h.poids.map(x => ({ ...x, k: 'Poids' })), ...h.gly.map(x => ({ ...x, k: 'Glycémie' }))].sort((a, b) => b.date - a.date).slice(0, 8).forEach(x => {
         const row = el('div', { className: 'brow' });
-        row.append(el('p', { textContent: x.k + ' : ' + x.v + (x.k === 'Poids' ? ' kg' : ' mmol/L') + ' — ' + new Date(x.date).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' }) }));
+        row.append(el('p', { textContent: x.k + ' : ' + x.v + (x.k === 'Poids' ? ' kg' : ' g/L') + ' — ' + new Date(x.date).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' }) }));
         hist.append(row);
       });
       if (hist.children.length) zone.append(hist);

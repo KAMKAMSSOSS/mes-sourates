@@ -44,6 +44,8 @@ const NOTIONS=[
   {f:"Parlez lentement, s'il vous plaît.",p:'🐢',a:'تَكَلَّمْ بِبُطْءٍ مِنْ فَضْلِكَ'},{f:'Où sont les toilettes ?',p:'🚻',a:'أَيْنَ الْمِرْحَاضُ؟'},
   {f:"J'ai besoin d'aide.",p:'🆘',a:'أَحْتَاجُ إِلَى مُسَاعَدَةٍ'},{f:"J'habite ici.",p:'🏡',a:'أَسْكُنُ هُنَا'},{f:'Je cherche le bus.',p:'🚌',a:'أَبْحَثُ عَنِ الْحَافِلَة'}]}
 ];
+/* v2.0.15 : contenu supplémentaire (contenu-plus.js) */
+(window.CONTENU_PLUS&&CONTENU_PLUS.fr||[]).forEach(x=>{const n=NOTIONS.find(y=>y.id===x.id);if(n){x.items.forEach(i=>{if(!n.items.some(j=>j.f===i.f))n.items.push(i)})}else if(x.t)NOTIONS.push(x)});
 const ACTS=[
  {k:'voir',t:'1. Découvrir',d:'Je regarde l\'image, j\'écoute le mot, je le lis. Doucement, autant que je veux.'},
  {k:'ecoute',t:'2. Écouter',d:'J\'entends un mot et je touche la bonne réponse.',star:1},
