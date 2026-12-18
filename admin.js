@@ -17,6 +17,21 @@ const BOUTONS = [
 ];
 const ETAPES = [['ecoute', 'Écouter et répéter'], ['recopie', 'Recopier'], ['memoire', 'Écrire de mémoire'], ['tajwid', 'Tajwîd'], ['francais', 'Français'], ['anglais', 'Anglais'], ['arabe', 'Arabe'], ['asma', 'Noms d’Allah'], ['souffle', 'Respirer']];
 const ZOOMS = [80, 90, 100, 115, 130, 150, 175];
+/* v2.0.20 : réglages du sport et de la kiné (clé 'sour-sport-reglage' lue par corps.js à chaque mouvement) */
+const SPORT_DEF = { vitesse: 1.4, ampl: 1.3, style: 'dyn', rebond: 1, repos: 5, demo: 1, tenue: .7, reps: 0, voix: 'courte', rappels: true, respecter: false };
+const SPORT_LIGNES = [
+  ['vitesse', 'Vitesse des mouvements', [[.8, '🐢 lent'], [1, 'normal'], [1.4, '⚡ dynamique'], [1.8, '🚀 rapide']]],
+  ['ampl', 'Grands gestes du personnage', [[1, 'normal'], [1.3, 'grand'], [1.6, 'très grand'], [1.9, 'maximum']]],
+  ['style', 'Style de mouvement', [['doux', 'doux'], ['dyn', 'élan et rebond']]],
+  ['rebond', 'Rebond et vie du personnage', [[0, 'aucun'], [.6, 'léger'], [1, 'normal'], [1.5, 'fort']]],
+  ['repos', 'Repos entre deux mouvements (s)', [[0, 'aucun'], [3, '3'], [5, '5'], [8, '8'], [12, '12']]],
+  ['demo', 'Démonstration avant de suivre', [[0, 'aucune'], [1, '1 fois'], [2, '2 fois']]],
+  ['tenue', 'Durée des étirements tenus', [[.4, 'très courte'], [.7, 'courte'], [1, 'normale']]],
+  ['reps', 'Répétitions par mouvement', [[0, 'réglage tablette'], [4, '4'], [6, '6'], [8, '8'], [10, '10'], [12, '12']]],
+  ['voix', 'Voix du personnage', [['complete', 'complète'], ['courte', 'courte'], ['aucune', 'aucune']]],
+  ['rappels', 'Écran de rappels (eau, chaise…)', [[true, 'oui'], [false, 'passer']]],
+  ['respecter', 'Suivre « réduire les animations » de la tablette', [[false, 'non (dynamique)'], [true, 'oui']]]
+];
 
 const masque = el('style');
 document.head.append(masque, el('style', { textContent: `
@@ -49,6 +64,7 @@ function appliquer(o, force) {
   if (o.zoom) window.ZOOM?.apply(o.zoom);
   if (o.vitesse) LS.set('sour-voix', Object.assign(LS.get('sour-voix', {}), { r: o.vitesse }));
   if (o.epaule) LS.set('sour-epaule-reglage', o.epaule);
+  if (o.sport) LS.set('sour-sport-reglage', o.sport);
   const cfg = window.APP?.cfg?.();
   if (cfg && o.ecriture) {
     Object.assign(cfg, o.ecriture);
@@ -121,10 +137,11 @@ function depuis(o) {
   const cfg = window.APP.cfg();
   const base = {
     applis: S.disposition(), taille: LS.get('sour-taille', 2), verrou: true, zoom: window.ZOOM?.get() || 100,
-    vitesse: LS.get('sour-voix', {}).r || 1, masques: [], epaule: { min: 15, sans: [] }, ecriture: { eng: cfg.eng, finger: !!cfg.finger }
+    vitesse: LS.get('sour-voix', {}).r || 1, masques: [], epaule: { min: 15, sans: [] }, ecriture: { eng: cfg.eng, finger: !!cfg.finger },
+    sport: Object.assign({}, SPORT_DEF, LS.get('sour-sport-reglage', {}))
   };
   /* les applis : toujours celles de CET appareil (ce que l'admin voit et règle), pas l'ancienne publication */
-  if (o && o.version) { const { version, date, ...reste } = o; return Object.assign(base, reste, { version, applis: S.disposition() }) }
+  if (o && o.version) { const { version, date, ...reste } = o; const r = Object.assign(base, reste, { version, applis: S.disposition() }); r.sport = Object.assign({}, SPORT_DEF, reste.sport || {}); return r }
   return base;
 }
 const ligne = (nom, ...boutons) => el('div', { className: 'ad-l' }, el('span', { textContent: nom }), ...boutons);
@@ -175,6 +192,8 @@ function peindre() {
     el('h3', { textContent: 'Sur l’épaule' }),
     ligne('Durée de la séance', ...[10, 15, 20, 30].map(n => rond(String(n), brouillon.epaule.min === n, () => { brouillon.epaule.min = n }))),
     ...ETAPES.map(([k, n]) => { const oui = !brouillon.epaule.sans.includes(k); return ligne(n, rond(oui ? 'Oui' : 'Non', oui, () => bascule(brouillon.epaule.sans, k))) }),
+    el('h3', { textContent: 'Sport et kiné : dynamisme (pris tout de suite)' }),
+    ...SPORT_LIGNES.map(([k, nomL, choix]) => ligne(nomL, ...choix.map(([v, t]) => rond(t, brouillon.sport[k] === v, () => { brouillon.sport[k] = v })))),
     el('h3', { textContent: 'Écriture' }),
     ligne('Lecture de l’écriture', rond('Google', brouillon.ecriture.eng !== 'gemini', () => { brouillon.ecriture.eng = 'google' }), rond('Gemini', brouillon.ecriture.eng === 'gemini', () => { brouillon.ecriture.eng = 'gemini' })),
     ligne('Écrire au doigt', rond(brouillon.ecriture.finger ? 'Oui' : 'Non', brouillon.ecriture.finger, () => { brouillon.ecriture.finger = !brouillon.ecriture.finger })),
