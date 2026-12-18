@@ -17,6 +17,17 @@ let vAr=null;
 function findVoices(){vAr=window.VOIX?VOIX.get('ar'):null}
 function say(t,rate,done){window.VOIX&&VOIX.say(t,'ar',{rate:rate||.8,onend:done})}
 const hush=()=>{window.VOIX&&VOIX.stop()};
+/* v2.0.20 : réglages du dynamisme, publiés par l'admin dans 'sour-sport-reglage' (lus à chaque mouvement) */
+const SPDEF={vitesse:1.4,ampl:1.3,style:'dyn',rebond:1,repos:5,demo:1,tenue:.7,reps:0,voix:'courte',rappels:true,respecter:false};
+let _cfg=null,_cfgT=0;
+const cfg=()=>{const n=Date.now();if(_cfg&&n-_cfgT<400)return _cfg;
+ const r=Object.assign({},SPDEF,LS.get('sour-sport-reglage',{})||{}),f=(v,a,b,d)=>{v=+v;return isFinite(v)?Math.max(a,Math.min(b,v)):d};
+ _cfgT=n;return _cfg={vitesse:f(r.vitesse,.6,2.2,1.4),ampl:f(r.ampl,1,2,1.3),style:r.style==='doux'?'doux':'dyn',rebond:f(r.rebond,0,2,1),repos:f(r.repos,0,30,5),demo:Math.round(f(r.demo,0,2,1)),
+  tenue:f(r.tenue,.3,1,.7),reps:Math.round(f(r.reps,0,15,0)),voix:['complete','courte','aucune'].includes(r.voix)?r.voix:'courte',rappels:r.rappels!==false,respecter:r.respecter===true}};
+/* « réduire les animations » du téléphone : ignoré par défaut (la tablette peut l'avoir activé sans le savoir) ; réglable par l'admin */
+const RED=()=>REDUCED&&cfg().respecter;
+/* kind : 'nom' (nom du mouvement), 'guide' (suis-moi, chiffres, repos), 'fin' (bravo) */
+const talk=(kind,t,rate,done)=>{const v=cfg().voix;if(v==='aucune'||(v==='courte'&&kind==='guide')){done&&done();return}say(t,rate,done)};
 
 /* ---------- le personnage ---------- */
 const NEUTRAL={l_sa:8,l_ea:6,l_fw:0,r_sa:8,r_ea:6,r_fw:0,l_hip:0,l_ext:0,l_lift:0,l_fa:0,r_hip:0,r_ext:0,r_lift:0,r_fa:0,tl:0,tx:0,by:0,ht:0,sh:0,br:0,hc:0,wr:0,sm:1,wk:0};
@@ -25,7 +36,7 @@ function expand(o){const r={};for(const k in o){if(k.startsWith('b_')){r['l_'+k.
 const full=o=>Object.assign({},NEUTRAL,expand(o));
 const MV={};
 /* mv(id,{ar,fr,zone,scene,item,d,kf:[...],hold,reps}) : enregistre un mouvement ; scene = chair | stand | wall | standchair */
-function mv(id,m){m.id=id;m.kf=m.kf.map(full);m.d=m.d||1.7;MV[id]=m;return m}
+function mv(id,m){m.id=id;if(/respire/.test(id))m.calm=true;m.kf=m.kf.map(full);m.d=m.d||1.7;MV[id]=m;return m}
 const SKIN='#f1c7a0',VIO='#5b2a9e',VIO2='#3b1d6e',LIL='#cdb8f5',BLK='#1a1426',CREAM='#fff7e6';
 function charSVG(){return `<svg id="cz-svg" viewBox="0 0 400 470" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Personnage">
 <circle cx="200" cy="240" r="190" fill="#e9e0fa"/><circle cx="200" cy="240" r="190" fill="none" stroke="${LIL}" stroke-width="6" opacity=".7"/>
@@ -86,8 +97,17 @@ function applyPose(P){if(!cz)return;const st=cz.stand,thL=st?70:34,snL=st?64:60;
  cz.mouth.setAttribute('d',`M188 ${138-P.sm} Q200 ${142+P.sm*8} 212 ${138-P.sm}`)}
 function lerpPose(a,b,f){const r={};for(const k of PKEYS)r[k]=a[k]+(b[k]-a[k])*f;return r}
 const ease=u=>0.5-0.5*Math.cos(Math.PI*u);
-function poseAt(m,t,slow){const n=m.kf.length,d=m.d*slow*1000,tot=n*d,x=t%tot,i=Math.floor(x/d),f=ease((x-i*d)/d);return lerpPose(m.kf[i],m.kf[(i+1)%n],f)}
-function showHalo(zone,on){if(!cz)return;const z=ZONE[zone]||[];cz.halo.setAttribute('opacity',on&&z.length?(REDUCED?.28:.35):0);
+const AMPK=['l_sa','r_sa','l_ea','r_ea','l_hip','r_hip','l_fa','r_fa','tl','ht','tx','by','sh','wr','l_lift','r_lift','l_ext','r_ext'];
+const CL={l_sa:[-12,120],r_sa:[-12,120],l_ea:[-5,165],r_ea:[-5,165],l_hip:[-35,35],r_hip:[-35,35],l_fa:[-45,45],r_fa:[-45,45],tl:[-12,12],ht:[-22,22],tx:[-45,45],by:[-30,30],sh:[-10,26],wr:[-45,45],l_lift:[0,1.3],r_lift:[0,1.3],l_ext:[0,1.15],r_ext:[0,1.15]};
+const easeDyn=(u,c)=>{const c3=c+1;return 1+c3*Math.pow(u-1,3)+c*Math.pow(u-1,2)};
+function poseAt(m,t,slow){const C=cfg(),n=m.kf.length,d=m.d*slow*1000,tot=n*d,x=t%tot,i=Math.floor(x/d),u=(x-i*d)/d;
+ const f=C.style==='dyn'&&!m.calm?easeDyn(u,.9*C.rebond+.001):ease(u);
+ const P=lerpPose(m.kf[i],m.kf[(i+1)%n],f),g=m.calm?1:C.ampl;
+ if(g!==1||C.style==='dyn'){for(const k of AMPK){const v=NEUTRAL[k]+(P[k]-NEUTRAL[k])*g;let hi=CL[k][1];if(m.wide&&(k==='l_sa'||k==='r_sa'))hi=170;P[k]=Math.max(CL[k][0],Math.min(hi,v))}}
+ /* vie : rebond à chaque temps, tête et corps qui balancent */
+ if(!m.calm&&C.rebond>0){P.by+=Math.sin(u*Math.PI)*5*C.rebond;P.ht+=Math.sin(t/260)*1.6*C.rebond;P.tx+=Math.sin(t/420)*2.2*C.rebond}
+ return P}
+function showHalo(zone,on){if(!cz)return;const z=ZONE[zone]||[];cz.halo.setAttribute('opacity',on&&z.length?(RED()?.28:.35):0);
  const set=(el,zz)=>{if(!zz){el.setAttribute('opacity',0);return}el.setAttribute('cx',zz[0]);el.setAttribute('cy',zz[1]);el.setAttribute('rx',zz[2]);el.setAttribute('ry',zz[3]);el.setAttribute('opacity',1)};
  set(cz.h1,z[0]);set(cz.h2,z[1])}
 
@@ -105,6 +125,7 @@ function make(c){
 .cz-stop{background:#b53b3b;color:#fff;min-height:96px!important;font-size:30px!important}
 .cz-pic{font-size:clamp(80px,16vw,140px);line-height:1.15}.cz-big{font-size:clamp(28px,5vw,44px);font-weight:700;line-height:1.3;margin:4px 0}
 .cz-count{font-size:clamp(70px,14vw,120px);font-weight:700;color:var(--lapis2);line-height:1}
+.cz-count.pop{animation:czpop .3s ease-out}@keyframes czpop{0%{transform:scale(1.5)}100%{transform:scale(1)}}
 .cz-breath{width:150px;height:150px;border-radius:50%;background:#cdb8f5;margin:14px auto;opacity:.8}
 .cz-ar{font-family:"Amiri Quran","Noto Naskh Arabic",serif;direction:rtl;font-size:clamp(34px,6vw,54px);line-height:1.6}
 .cz-pre{display:grid;gap:12px;margin:10px 0}.cz-pre div{display:flex;gap:16px;align-items:center;background:#fff9ea;border:2px solid var(--line);border-radius:22px;padding:14px 18px;text-align:start}
@@ -149,7 +170,7 @@ function make(c){
 
  const toast=(t)=>{const n=$(id('note'));n.textContent=t;n.hidden=false};
  let circ=null,steps=[],si=0,short=false,mode='',t0=0,raf=0,reps=0,lastCycle=-1,slow=1,restTimer=0,stopped=false,gentle=false;
- const slowF=()=>(REDUCED?1.5:1)*(c.slow||1);
+ const slowF=()=>(RED()?1.5:1)*(c.slow||1)/cfg().vitesse;
  function openHome(){stopAnim();hush();A.title(c.title);$(id('note')).hidden=true;
   $(id('cards')).innerHTML=c.circuits.map(k=>`<button class="card" data-c="${k.id}"><span class="ico" style="font-size:52px">${k.ic}</span><span class="fr">${esc(k.name)}</span><span class="meta">${esc(k.sub)}</span></button>`).join('');
   if(prog.days.length&&!prog.days.includes(today())&&prog.days[prog.days.length-1]!==today())toast('Content de te revoir 🌿');
@@ -168,10 +189,11 @@ function make(c){
  $(id('kpre')).addEventListener('click',()=>{go.after=()=>openHome();preScreen();A.show(id('pre'))});
  const go={after:null};
  function after_pre(){if(go.after){const f=go.after;go.after=null;f();return}remind()}
- function remind(){$(id('reml')).innerHTML=c.rem.map(x=>`<div><i>${x[0]}</i><p style="margin:0"><b>${esc(x[1])}</b><span class="cz-ar" lang="ar" style="font-size:30px;display:block">${esc(x[2])}</span></p></div>`).join('');
+ function remind(){if(!cfg().rappels){afterRemind();return}$(id('reml')).innerHTML=c.rem.map(x=>`<div><i>${x[0]}</i><p style="margin:0"><b>${esc(x[1])}</b><span class="cz-ar" lang="ar" style="font-size:30px;display:block">${esc(x[2])}</span></p></div>`).join('');
   A.show(id('rem'));setTimeout(()=>say(c.rem.map(x=>x[2]).join('. '),.75),300)}
  $(id('remstop')).addEventListener('click',()=>{hush();openHome()});
- $(id('remok')).addEventListener('click',()=>{hush();if(c.kine&&!(prog.faces[today()]))A.show(id('face'));else begin()});
+ function afterRemind(){if(c.kine&&!(prog.faces[today()]))A.show(id('face'));else begin()}
+ $(id('remok')).addEventListener('click',()=>{hush();afterRemind()});
  $(id('face')).addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(!b)return;prog.faces[today()]=b.dataset.f;save();gentle=b.dataset.f==='b';
   if(gentle){choixDoux()}else begin()});
  let forceShort=false;
@@ -195,25 +217,25 @@ function make(c){
   const m=MV[steps[si]];if(!m){si++;runStep();return}
   prog.resume={date:today(),c:circ.id,short,i:si};save();
   mountChar($(id('box')));setScene(m.scene,m.item);showHalo(m.zone,true);cz.halo.classList.add('cz-halo-pulse');
-  slow=slowF();reps=gentle?Math.min(4,prog.opts.reps):prog.opts.reps;if(m.hold)reps=1;
+  const C0=cfg();slow=m.calm?(RED()?1.5:1)*(c.slow||1):slowF();reps=C0.reps||prog.opts.reps;if(gentle)reps=Math.min(4,reps);if(m.hold)reps=1;if(m.calm)reps=Math.min(reps,3);holdSw=0;
   $(id('cap')).textContent=m.fr;showAide(m);$(id('cnt')).textContent='';$(id('item')).textContent=(m.mat||'');
-  stopped=false;mode='demo';t0=performance.now();lastCycle=-1;A.title(c.title+' '+(si+1)+' / '+steps.length);A.show(id('mv'));
-  say(m.ar+'. اُنْظُرِي إِلَيَّ',.75);tick()}
+  stopped=false;mode=C0.demo&&!m.calm?'demo':'with';t0=performance.now();lastCycle=-1;if(mode==='with')$(id('cnt')).textContent=m.hold?'':'1 / '+reps;A.title(c.title+' '+(si+1)+' / '+steps.length);A.show(id('mv'));
+  talk('nom',m.ar+(C0.demo?'. اُنْظُرِي إِلَيَّ':''),.85);tick()}
  let holdSw=0;
  function tick(){const m=MV[steps[si]],now=performance.now(),el=now-t0,cycle=m.kf.length*m.d*slow*1000;
-  const cyc=Math.floor(el/cycle);
-  if(mode==='demo'){if(cyc>=(m.hold?1:2)){mode='with';t0=performance.now();lastCycle=-1;holdSw=0;say('اِتْبَعِينِي الْآنَ'+(m.hold?'':'. '+NUM[0]),.8);$(id('cnt')).textContent=m.hold?'':'1 / '+reps;}}
+  const cyc=Math.floor(el/cycle),C=cfg(),HOLD=m.hold?Math.max(5,Math.round(m.hold*C.tenue)):0;
+  if(mode==='demo'){if(m.hold?el>=cycle*.5:cyc>=C.demo){mode='with';t0=performance.now();lastCycle=-1;holdSw=0;talk('guide','اِتْبَعِينِي الْآنَ'+(m.hold?'':'. '+NUM[0]),.8);$(id('cnt')).textContent=m.hold?'':'1 / '+reps;}}
   else if(mode==='with'){
-   if(m.hold){const left=Math.ceil((m.hold*1000-el)/1000);$(id('cnt')).textContent=left>0?left:'';if(el>=m.hold*1000){mode='';next();return}}
-   else{if(cyc!==lastCycle){lastCycle=cyc;if(cyc>=reps){mode='';say('أَحْسَنْتِ');next();return}$(id('cnt')).textContent=(cyc+1)+' / '+reps;if(cyc>0)say(NUM[Math.min(cyc,NUM.length-1)],.9)}}}
-  const P=poseAt(m,m.hold?0:el,slow);if(m.hold){let hk=m.kf[0];if(m.kf.length>2){const half=mode==='with'?el>=m.hold*500:el>=cycle/2;if(half)hk=m.kf[2];if(mode==='with'&&half&&!holdSw){holdSw=1;say('وَالْآنَ الرِّجْلُ الْأُخْرَى',.8)}}Object.assign(P,hk)}
+   if(m.hold){const left=Math.ceil((HOLD*1000-el)/1000);$(id('cnt')).textContent=left>0?left:'';if(el>=HOLD*1000){mode='';next();return}}
+   else{if(cyc!==lastCycle){lastCycle=cyc;if(cyc>=reps){mode='';talk('fin','أَحْسَنْتِ');next();return}$(id('cnt')).textContent=(cyc+1)+' / '+reps;{const cn=$(id('cnt'));cn.classList.remove('pop');void cn.offsetWidth;cn.classList.add('pop')}if(cyc>0)talk('guide',NUM[Math.min(cyc,NUM.length-1)],.9)}}}
+  const P=poseAt(m,m.hold?0:el,slow);if(m.hold){let hk=m.kf[0];if(m.kf.length>2){const half=mode==='with'?el>=HOLD*500:el>=cycle/2;if(half)hk=m.kf[2];if(mode==='with'&&half&&!holdSw){holdSw=1;talk('guide','وَالْآنَ الرِّجْلُ الْأُخْرَى',.8)}}Object.assign(P,hk)}
   P.wk=(mode==='with'&&Math.floor(el/1500)%9===8)?1:0;applyPose(P);
   raf=requestAnimationFrame(tick)}
  function next(){stopAnim();showHalo('',false);si++;prog.resume={date:today(),c:circ.id,short,i:si};save();
-  if(si>=steps.length){finish();return}restMode('Repos',false,()=>runStep())}
+  if(si>=steps.length){finish();return}if(cfg().repos>0)restMode('Repos',false,()=>runStep());else runStep()}
  function restMode(title,long,cb){stopAnim();hush();$(id('rt')).textContent=title;A.show(id('rest'));
-  const secs=long?25:prog.opts.rest,br=$(id('br'));let t=performance.now();
-  say(long?'تَنَفَّسِي بِهُدُوء. شَهِيق. زَفِير':'اِرْتَاحِي. شَهِيق. زَفِير',.75);
+  const secs=long?25:cfg().repos,br=$(id('br'));let t=performance.now();
+  talk(long?'nom':'guide',long?'تَنَفَّسِي بِهُدُوء. شَهِيق. زَفِير':'اِرْتَاحِي. شَهِيق. زَفِير',.75);
   const loop=()=>{const e=(performance.now()-t)/1000,k=0.5-0.5*Math.cos(e*Math.PI/2.5);br.style.transform=`scale(${.7+.5*k})`;
    if(!long&&e>=secs){cb&&cb();return}
    restTimer=requestAnimationFrame(loop);raf=restTimer};
@@ -222,11 +244,11 @@ function make(c){
   $(id('rend')).onclick=()=>{stopAnim();hush();openHome()}}
  $(id('stop')).addEventListener('click',()=>{stopAnim();hush();restMode('Je me repose',true,()=>runStep())});
  function finish(){stopAnim();hush();if(!prog.days.includes(today()))prog.days.push(today());prog.resume=null;save();
-  const ph=pick(c.phrases);$(id('et')).textContent='Bravo ! 🎉';$(id('ear')).textContent=ph;A.title('Bravo');A.show(id('end'));say('أَحْسَنْتِ. '+ph,.75)}
+  const ph=pick(c.phrases);$(id('et')).textContent='Bravo ! 🎉';$(id('ear')).textContent=ph;A.title('Bravo');A.show(id('end'));talk('fin','أَحْسَنْتِ. '+ph,.75)}
  $(id('ehome')).addEventListener('click',openHome);
  $('home').addEventListener('click',()=>{stopAnim();hush()});
  MODS.push({p,key,open:openHome,prog:()=>prog});
  return{open:openHome}
 }
-window.CORPS={mv,make,MV,ZONE,full,_t:{applyPose,mountChar,setScene,poseAt,NEUTRAL}};
+window.CORPS={mv,make,MV,ZONE,full,cfg,SPDEF,_t:{applyPose,mountChar,setScene,poseAt,NEUTRAL}};
 })();
