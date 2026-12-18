@@ -76,6 +76,7 @@ function majBandeau() {
   bandeau.replaceChildren(el('strong', { textContent: '🔐 MODE ADMIN ACTIF' }), el('span', { textContent: ' — ce que vous réglez est publié tout de suite sur TOUS les appareils. ' + statut }));
 }
 let minuteur = 0;
+const nomsElim = {};
 function auto() {
   if (!mdp) return;
   statut = '⏳ Envoi…'; majBandeau();
@@ -130,7 +131,8 @@ const ligne = (nom, ...boutons) => el('div', { className: 'ad-l' }, el('span', {
 const rond = (txt, on, fn, label) => { const b = el('button', { type: 'button', textContent: txt, className: on ? 'on' : '' }); if (label) b.setAttribute('aria-label', label); b.addEventListener('click', () => { fn(); auto(); peindre() }); return b };
 const bascule = (liste, v) => { const i = liste.indexOf(v); if (i < 0) liste.push(v); else liste.splice(i, 1) };
 function peindre() {
-  const a = brouillon.applis, toutes = S.apps().filter(x => !x.transversal);
+  const a = brouillon.applis; a.retirees = a.retirees || [];
+  const toutes = S.apps().filter(x => !x.transversal && !a.retirees.includes(x.id));
   const nom = x => (x.icone || '📦') + ' ' + x.nom.fr;
   const sur = a.favoris.map(id => toutes.find(x => x.id === id)).filter(Boolean);
   const hors = toutes.filter(x => !a.favoris.includes(x.id)).sort((x, y) => x.nom.fr.localeCompare(y.nom.fr, 'fr'));
@@ -143,15 +145,27 @@ function peindre() {
   const zoom = d => { const i = ZOOMS.indexOf(brouillon.zoom); brouillon.zoom = ZOOMS[Math.max(0, Math.min(ZOOMS.length - 1, i + d))] };
   const publier = publierBrouillon;
   const desi = toutes.filter(x => !a.installees.includes(x.id));
-  const elim = S.retirees ? S.retirees() : [];
+  const connus = Object.fromEntries((S.retirees ? S.retirees() : []).map(x => [x.id, x.nom]));
+  const elim = a.retirees.map(id => ({ id, nom: nomsElim[id] || connus[id] || id }));
+  /* v2.0.19 : éliminer pour de bon (pour TOUS les appareils) les applis désinstallées ; reste réversible */
+  const eliminer = ids => ids.forEach(id => {
+    const x = toutes.find(y => y.id === id); if (x) nomsElim[id] = (x.icone || '📦') + ' ' + x.nom.fr;
+    if (!a.retirees.includes(id)) a.retirees.push(id);
+    a.installees = a.installees.filter(y => y !== id); a.favoris = a.favoris.filter(y => y !== id); a.etoiles = a.etoiles.filter(y => y !== id);
+  });
+  const sur1 = x => rond('🗑 Éliminer', false, () => { if (window.confirm('Éliminer « ' + x.nom.fr + ' » pour TOUS les appareils ?\n\nElle disparaît de l’accueil et de la Bibliothèque partout. Le travail déjà fait est gardé. Vous pourrez la remettre depuis cet écran.')) eliminer([x.id]); else { /* rien */ } }, 'Éliminer pour tous : ' + x.nom.fr);
+  const toutDesi = () => btn('🗑 Éliminer pour tous les appareils les ' + desi.length + ' applis désinstallées', 'ghost', () => {
+    if (!window.confirm('Éliminer ' + desi.length + ' applis désinstallées pour TOUS les appareils ?\n\n' + desi.slice(0, 8).map(x => x.nom.fr).join(', ') + (desi.length > 8 ? '…' : '') + '\n\nVous pourrez les remettre depuis cet écran.')) return;
+    eliminer(desi.map(x => x.id)); auto(); peindre();
+  });
   montrer(el('h2', { textContent: '🔐 Mode admin' }),
     el('p', { className: 'msg on try', textContent: '🔐 Vous êtes en mode admin. Chaque réglage est publié automatiquement et appliqué sur TOUS les appareils (la tablette de votre mère le reprend dans la minute).' }),
     el('h3', { textContent: 'Sur l’accueil : ' + sur.length + ' appli(s)' }), ...surLignes,
     el('h3', { textContent: 'Pas sur l’accueil' }), ...horsLignes,
-    el('h3', { textContent: 'Désinstallées sur cet appareil : ' + desi.length }),
-    ...(desi.length ? desi.map(x => ligne(nom(x))) : [el('p', { textContent: 'Aucune.' })]),
-    el('h3', { textContent: 'Éliminées définitivement sur cet appareil : ' + elim.length }),
-    ...(elim.length ? elim.map(x => ligne('🗑 ' + x.nom)) : [el('p', { textContent: 'Aucune.' })]),
+    el('h3', { textContent: 'Désinstallées : ' + desi.length + ' (éliminables pour tous)' }),
+    ...(desi.length ? [...desi.map(x => ligne(nom(x), sur1(x))), toutDesi()] : [el('p', { textContent: 'Aucune.' })]),
+    el('h3', { textContent: 'Éliminées pour tous les appareils : ' + elim.length }),
+    ...(elim.length ? elim.map(x => ligne('🗑 ' + x.nom, rond('↩ Remettre', false, () => { a.retirees = a.retirees.filter(y => y !== x.id) }, 'Remettre ' + x.nom))) : [el('p', { textContent: 'Aucune.' })]),
     el('h3', { textContent: 'Affichage' }),
     ligne('Zoom : ' + brouillon.zoom + ' %', rond('−', false, () => zoom(-1), 'Plus petit'), rond('+', false, () => zoom(1), 'Plus grand')),
     ligne('Dessins par ligne', ...[1, 2, 3].map(n => rond(String(n), brouillon.taille === n, () => { brouillon.taille = n }))),
