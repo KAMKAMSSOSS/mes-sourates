@@ -610,7 +610,8 @@ function imposer(s) {
   save(); repeindre();
 }
 const disposition = () => JSON.parse(JSON.stringify(state));
-window.SOURATES = { register, apps, ouvrir, accueil, installer, desinstaller, favori, etoile, etat, services, LS, imposer, disposition };
+const retirees = () => state.retirees.map(id => ({ id, nom: (REG.get(id) && REG.get(id).nom && REG.get(id).nom.fr) || id }));
+window.SOURATES = { register, apps, ouvrir, accueil, installer, desinstaller, favori, etoile, etat, services, LS, imposer, disposition, retirees };
 if (document.readyState !== 'loading') init(); else document.addEventListener('DOMContentLoaded', init);
 window.addEventListener('load', () => { services.voix = window.VOIX || services.voix; initModules(); peindreAccueil(); peindreBiblio(); });
 })();

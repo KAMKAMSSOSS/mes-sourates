@@ -156,6 +156,29 @@ function peindre() {
   const zone = [el('h2', { textContent: '📈 Progression' })];
   if (!distant) zone.push(el('p', { className: 'msg on info', textContent: 'PC1 ne répond pas encore : voici seulement cet appareil. Les autres s’afficheront quand la collecte sera active.' }));
   zone.push(puces);
+  /* v2.0.18 : renommer chaque appareil, sur l'écran même (pas de fenêtre prompt) */
+  if (distant) {
+    const bloc = el('div', { className: 'sv-bloc' }, el('h3', { textContent: '✏️ Nommer les appareils' }));
+    const info = el('p', { textContent: 'Écrivez un nom (ex. « Tablette de maman »), puis touchez « Renommer ».' });
+    bloc.append(info);
+    donnees.forEach(a => {
+      const champ = el('input', { type: 'text', value: a.nom, maxLength: 40 });
+      champ.setAttribute('aria-label', 'Nom de l’appareil ' + a.nom);
+      champ.style.cssText = 'font:inherit;font-size:20px;min-height:56px;flex:1 1 220px;min-width:0;border-radius:12px;border:2px solid var(--line);padding:4px 10px;background:#fff;color:var(--ink)';
+      const ok = btn('💾 Renommer', 'primary', async () => {
+        const nom = champ.value.trim().slice(0, 40);
+        if (!nom || nom === a.nom) return;
+        try { const r = await fetch('/suivi/nom', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: a.id, nom }) }); if (!r.ok) throw 0 }
+        catch (e) { info.textContent = '⚠ Le nom n’a pas pu être enregistré (internet ou Tailscale).'; return }
+        await charger(); peindre();
+      });
+      ok.style.cssText = 'width:auto;margin:0';
+      const l = el('div', { className: 'sv-nom' }, champ, ok);
+      l.style.cssText = 'display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0';
+      bloc.append(el('p', { textContent: a.type + (a.id === idAppareil() ? ' · cet appareil' : '') + ' · vu le ' + new Date(a.vu || 0).toLocaleDateString('fr-FR') }), l);
+    });
+    zone.push(bloc);
+  }
   const seul = choix !== 'tous' && liste[0];
   if (seul) zone.push(el('p', { className: 'betat', textContent: seul.type + ' · vu le ' + new Date(seul.vu).toLocaleString('fr-FR') + (seul.version ? ' · version ' + seul.version : '') }));
   zone.push(el('div', { className: 'sv-tuiles' },
@@ -169,12 +192,6 @@ function peindre() {
   if (choix === 'tous' && donnees.length > 1) zone.push(barres('Par appareil', donnees.map(a => { const s = (a.evenements || []).reduce((n, e) => n + (e.type === 'duree' ? e.n : 0), 0); return [a.nom, s || 1, duree(s)] }), ''));
   zone.push(el('div', { className: 'sv-bloc' }, el('h3', { textContent: 'À regarder' }), ...(points.length ? points : ['Rien de particulier.']).map(t => el('p', { textContent: t }))));
   const outils = el('div', { className: 'tools' }, btn('🔄 Actualiser', 'primary', async () => { await charger(); peindre() }));
-  if (distant && seul) outils.append(btn('✏️ Nommer cet appareil', 'ghost', async () => {
-    const nom = prompt('Nom de cet appareil', seul.nom);
-    if (!nom) return;
-    try { await fetch('/suivi/nom', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: seul.id, nom }) }) } catch (e) {}
-    await charger(); peindre();
-  }));
   if (distant) { const a = el('a', { className: 'big ghost', href: '/suivi/export.csv', textContent: '⬇ Exporter les données' }); a.setAttribute('download', 'suivi-mes-sourates.csv'); outils.append(a) }
   zone.push(outils);
   vue.replaceChildren(...zone);

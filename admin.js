@@ -26,6 +26,9 @@ document.head.append(masque, el('style', { textContent: `
 #v-admin .ad-l button{font:inherit;font-size:22px;min-width:56px;min-height:56px;border-radius:14px;border:2px solid var(--line);background:var(--paper);color:var(--ink);cursor:pointer}
 #v-admin .ad-l button.on{background:var(--lapis2);color:#fff;border-color:var(--lapis2)}
 #v-admin .big{width:100%;margin-top:12px}
+#admin-bandeau{position:fixed;left:0;right:0;bottom:0;z-index:9990;background:#b3261e;color:#fff;font-size:19px;line-height:1.3;padding:10px 16px 10px 250px;box-shadow:0 -3px 12px rgba(0,0,0,.35)}
+#admin-bandeau[hidden]{display:none}
+#admin-bandeau strong{font-size:21px}
 #v-admin input[type=password]{font:inherit;font-size:30px;width:100%;min-height:72px;text-align:center;border-radius:16px;border:3px solid var(--line)}
 ` }));
 
@@ -63,7 +66,35 @@ async function synchroniser() {
 }
 
 /* ---------- l'écran admin ---------- */
-let mdp = '', brouillon = null, message = '';
+let mdp = '', brouillon = null, message = '', statut = '';
+/* v2.0.18 : bandeau « mode admin actif » toujours visible, et publication automatique à chaque réglage */
+const bandeau = el('div', { id: 'admin-bandeau', hidden: true });
+bandeau.setAttribute('role', 'status');
+function majBandeau() {
+  if (!mdp) { bandeau.hidden = true; return }
+  bandeau.hidden = false;
+  bandeau.replaceChildren(el('strong', { textContent: '🔐 MODE ADMIN ACTIF' }), el('span', { textContent: ' — ce que vous réglez est publié tout de suite sur TOUS les appareils. ' + statut }));
+}
+let minuteur = 0;
+function auto() {
+  if (!mdp) return;
+  statut = '⏳ Envoi…'; majBandeau();
+  clearTimeout(minuteur); minuteur = setTimeout(publierBrouillon, 1000);
+}
+async function publierBrouillon() {
+  if (!mdp || !brouillon) return;
+  statut = '⏳ Envoi…'; message = 'Envoi…'; majBandeau();
+  try {
+    const { version, ...officiel } = brouillon;
+    const j = await envoyer({ mdp, officiel });
+    if (!j.ok) throw new Error();
+    brouillon = depuis(j.officiel); LS.set('sour-officiel', j.officiel); appliquer(j.officiel, true);
+    statut = '✅ Publié (version ' + j.officiel.version + ').';
+    message = '✅ Publié (version ' + j.officiel.version + '). Les autres appareils la prennent dans la minute, ou à leur prochaine ouverture.';
+  } catch (e) { statut = '⚠ La publication n’a pas marché (internet ou Tailscale).'; message = statut }
+  majBandeau();
+  if (vue() && vue().classList.contains('on')) peindre();
+}
 const vue = () => byId('v-admin');
 function montrer(...k) { vue().replaceChildren(...k.filter(Boolean)); window.APP.title('Mode admin'); window.APP.show('v-admin') }
 async function envoyer(corps) {
@@ -77,8 +108,8 @@ function porte(erreur) {
     let j;
     try { j = await envoyer({ mdp: champ.value }) } catch (e) { return porte('PC1 ne répond pas. Vérifiez internet et Tailscale.') }
     if (!j.ok) return porte(j.code === 'attendre' ? 'Trop d’essais : attendez une demi-minute.' : 'Mot de passe faux.');
-    mdp = champ.value; message = '';
-    brouillon = depuis(j.officiel); peindre(); scrollTo(0, 0);
+    mdp = champ.value; message = ''; statut = 'Rien n’est encore publié.';
+    brouillon = depuis(j.officiel); majBandeau(); peindre(); scrollTo(0, 0);
   };
   champ.addEventListener('keydown', e => { if (e.key === 'Enter') entrer() });
   montrer(el('h2', { textContent: '🔐 Mode admin' }), el('p', { textContent: 'Réservé à la personne qui installe l’appli.' }), champ, btn('Entrer', 'primary', entrer),
@@ -91,11 +122,12 @@ function depuis(o) {
     applis: S.disposition(), taille: LS.get('sour-taille', 2), verrou: true, zoom: window.ZOOM?.get() || 100,
     vitesse: LS.get('sour-voix', {}).r || 1, masques: [], epaule: { min: 15, sans: [] }, ecriture: { eng: cfg.eng, finger: !!cfg.finger }
   };
-  if (o && o.version) { const { version, date, ...reste } = o; return Object.assign(base, reste, { version }) }
+  /* les applis : toujours celles de CET appareil (ce que l'admin voit et règle), pas l'ancienne publication */
+  if (o && o.version) { const { version, date, ...reste } = o; return Object.assign(base, reste, { version, applis: S.disposition() }) }
   return base;
 }
 const ligne = (nom, ...boutons) => el('div', { className: 'ad-l' }, el('span', { textContent: nom }), ...boutons);
-const rond = (txt, on, fn, label) => { const b = el('button', { type: 'button', textContent: txt, className: on ? 'on' : '' }); if (label) b.setAttribute('aria-label', label); b.addEventListener('click', () => { fn(); peindre() }); return b };
+const rond = (txt, on, fn, label) => { const b = el('button', { type: 'button', textContent: txt, className: on ? 'on' : '' }); if (label) b.setAttribute('aria-label', label); b.addEventListener('click', () => { fn(); auto(); peindre() }); return b };
 const bascule = (liste, v) => { const i = liste.indexOf(v); if (i < 0) liste.push(v); else liste.splice(i, 1) };
 function peindre() {
   const a = brouillon.applis, toutes = S.apps().filter(x => !x.transversal);
@@ -109,21 +141,17 @@ function peindre() {
     rond('✕', false, () => { bascule(a.favoris, x.id); a.etoiles = a.etoiles.filter(y => y !== x.id) }, 'Retirer de l’accueil')));
   const horsLignes = hors.map(x => ligne(nom(x), rond('➕', false, () => { a.favoris.push(x.id); if (!a.installees.includes(x.id)) a.installees.push(x.id) }, 'Mettre sur l’accueil')));
   const zoom = d => { const i = ZOOMS.indexOf(brouillon.zoom); brouillon.zoom = ZOOMS[Math.max(0, Math.min(ZOOMS.length - 1, i + d))] };
-  const publier = async () => {
-    message = 'Envoi…'; peindre();
-    try {
-      const { version, ...officiel } = brouillon;
-      const j = await envoyer({ mdp, officiel });
-      if (!j.ok) throw new Error();
-      brouillon = depuis(j.officiel); LS.set('sour-officiel', j.officiel); appliquer(j.officiel, true);
-      message = '✅ Publié (version ' + j.officiel.version + '). Les autres appareils la prennent à leur prochaine ouverture.';
-    } catch (e) { message = 'La publication n’a pas marché. Vérifiez internet et Tailscale.' }
-    peindre();
-  };
+  const publier = publierBrouillon;
+  const desi = toutes.filter(x => !a.installees.includes(x.id));
+  const elim = S.retirees ? S.retirees() : [];
   montrer(el('h2', { textContent: '🔐 Mode admin' }),
-    el('p', { textContent: 'Réglez ici, puis touchez « Publier » en bas. Rien ne change ailleurs avant.' }),
+    el('p', { className: 'msg on try', textContent: '🔐 Vous êtes en mode admin. Chaque réglage est publié automatiquement et appliqué sur TOUS les appareils (la tablette de votre mère le reprend dans la minute).' }),
     el('h3', { textContent: 'Sur l’accueil : ' + sur.length + ' appli(s)' }), ...surLignes,
     el('h3', { textContent: 'Pas sur l’accueil' }), ...horsLignes,
+    el('h3', { textContent: 'Désinstallées sur cet appareil : ' + desi.length }),
+    ...(desi.length ? desi.map(x => ligne(nom(x))) : [el('p', { textContent: 'Aucune.' })]),
+    el('h3', { textContent: 'Éliminées définitivement sur cet appareil : ' + elim.length }),
+    ...(elim.length ? elim.map(x => ligne('🗑 ' + x.nom)) : [el('p', { textContent: 'Aucune.' })]),
     el('h3', { textContent: 'Affichage' }),
     ligne('Zoom : ' + brouillon.zoom + ' %', rond('−', false, () => zoom(-1), 'Plus petit'), rond('+', false, () => zoom(1), 'Plus grand')),
     ligne('Dessins par ligne', ...[1, 2, 3].map(n => rond(String(n), brouillon.taille === n, () => { brouillon.taille = n }))),
@@ -143,7 +171,7 @@ function peindre() {
     message ? el('p', { className: 'msg on info', textContent: message }) : null,
     btn('⚙️ Ouvrir les Réglages (Gemini, voix…)', 'ghost', () => byId('opset')?.click()),
     btn('📈 Voir la progression', 'ghost', () => byId('opsuivi')?.click()),
-    btn('Sortir du mode admin', 'ghost', () => { mdp = ''; S.accueil() }));
+    btn('Sortir du mode admin', 'ghost', () => { clearTimeout(minuteur); mdp = ''; statut = ''; majBandeau(); S.accueil() }));
 }
 
 function init() {
@@ -156,7 +184,9 @@ function init() {
     b.addEventListener('click', () => mdp ? (peindre(), scrollTo(0, 0)) : porte());
     pied.append(' ', b);
   }
+  document.body.append(bandeau);
   synchroniser();
+  setInterval(() => { if (!document.hidden && !mdp) synchroniser() }, 30000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden && !mdp) synchroniser() });
   addEventListener('load', () => appliquer(LS.get('sour-officiel', null)));
 }

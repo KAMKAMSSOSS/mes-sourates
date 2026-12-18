@@ -24,12 +24,14 @@
   /* écouter ou invoquer compte comme « vu », pas comme réussi : seuls les jeux font monter un nom */
   function vu(i) { const p = prog(), w = p[i] || (p[i] = { box: 0, due: today(), seen: 0 }); w.seen++; LS.set('asma-prog', p) }
   const acquis = () => Object.values(prog()).filter(w => w.box >= 3).length;
-  /* groupe du jour : 5 noms dus (box<3 et due<=aujourd'hui), sinon les 5 premiers non acquis */
+  /* v2.0.18 : nombre de noms par séance au choix (5, 10, 20, 33 ou les 99) */
+  const N = () => { const n = LS.get('asma-taille', 5); return [5, 10, 20, 33, 99].includes(n) ? n : 5 };
+  /* groupe du jour : N noms dus (box<3 et due<=aujourd'hui), sinon les 5 premiers non acquis */
   function groupeDuJour() {
     const p = prog();
     const dus = DATA.map((x, i) => i).filter(i => { const w = p[i]; return !w || (w.box < 3 && w.due <= today()) });
     const choix = dus.length ? dus : DATA.map((x, i) => i).filter(i => !(p[i] && p[i].box >= 3));
-    return (choix.length ? choix : DATA.map((x, i) => i)).slice(0, 5);
+    return (choix.length ? choix : DATA.map((x, i) => i)).slice(0, N());
   }
   const vocatif = ar => 'يَا ' + ar.replace(/^\u0627\u0644/, '').replace(/\u064F$/, '\u064F');
 
@@ -65,20 +67,44 @@
     const p = prog();
     vue.replaceChildren(
       el('h2', { textContent: '🌟 Les noms d’Allah' }),
-      el('p', { className: 'lead', textContent: '99 noms à apprendre, 5 par jour. Déjà bien installés : ' + acquis() + ' sur 99.' }));
+      el('p', { className: 'lead', textContent: '99 noms à apprendre, ' + N() + ' par séance. Déjà bien installés : ' + acquis() + ' sur 99.' }));
     const gr = el('div', { className: 'cards' });
     const carte = (ico, t, meta, fn) => { const b = el('button', { type: 'button', className: 'card' }); b.append(el('span', { className: 'ico', textContent: ico }), el('span', { className: 'fr', textContent: t }), el('span', { className: 'meta', textContent: meta })); b.addEventListener('click', fn); return b };
     gr.append(
-      carte('📖', 'Écouter et répéter', 'Les 5 noms du jour', () => ecranEcouter(vue)),
+      carte('📜', 'Les 99 noms', 'Tous les noms, du 1 au 99', () => ecranListe(vue)),
+      carte('📖', 'Écouter et répéter', 'Les ' + N() + ' noms du jour', () => ecranEcouter(vue)),
       carte('❓', 'Quel est le sens ?', 'Le nom → le bon sens', () => ecranSens(vue)),
       carte('🔍', 'Trouve le nom', 'Le sens → le bon nom', () => ecranTrouve(vue)),
       carte('✍️', 'Écrire le nom', 'Au stylet, avec puis sans modèle', () => ecranEcrire(vue)),
       carte('🤲', 'Invoquer', 'Une invocation avec ce nom', () => ecranInvoquer(vue)),
       carte('📿', 'Mon chapelet', 'Défiler les noms appris', () => ecranChapelet(vue)));
     vue.append(gr);
+    vue.append(el('h3', { textContent: 'Combien de noms par séance ?' }));
+    const tailles = el('div', { className: 'tools' });
+    [5, 10, 20, 33, 99].forEach(n => { const b = btn(n === 99 ? 'Les 99' : String(n), N() === n ? 'primary' : 'ghost', () => { LS.set('asma-taille', n); ecranAccueil(vue) }); tailles.append(b) });
+    vue.append(tailles);
     const g = groupeDuJour();
-    vue.append(el('h3', { textContent: '📅 Les 5 noms du jour' }));
+    vue.append(el('h3', { textContent: '📅 Les ' + g.length + ' noms du jour' }));
     g.forEach(i => vue.append(carteNom(i, true)));
+  }
+
+  /* v2.0.18 : la liste complète des 99 noms */
+  function ecranListe(vue) {
+    const p = prog();
+    vue.replaceChildren(el('h2', { textContent: '📜 Les 99 noms d’Allah' }),
+      el('div', { className: 'tools' }, btn('◀ Retour', 'ghost', () => ecranAccueil(vue))),
+      el('p', { className: 'lead', textContent: 'Touchez un nom pour l’entendre. ✔ = déjà bien installé.' }));
+    DATA.forEach((d, i) => {
+      const c = el('div', { className: 'as-carte' });
+      c.append(el('p', { className: 'as-tr', textContent: (i + 1) + ' / 99' + (p[i] && p[i].box >= 3 ? '  ✔' : '') }),
+        el('p', { className: 'ar as-nom', dir: 'rtl', textContent: d[0] }),
+        el('p', { className: 'as-tr', textContent: d[1] }),
+        el('p', { className: 'as-sens', textContent: d[3] + ' ' + d[2] }));
+      const acts = el('div', { className: 'tools' });
+      acts.append(btn('🔊 Écouter en arabe', 'primary', () => say(d[0], 'ar')), btn('🔊 Le sens', 'ghost', () => say(d[2], 'fr')));
+      c.append(acts); vue.append(c);
+    });
+    scrollTo(0, 0);
   }
 
   function ecranEcouter(vue) {
@@ -224,8 +250,8 @@
 
   S.register({
     id: 'asma-husna', numero: null, nom: { fr: 'Les noms d’Allah', ar: 'أَسْمَاءُ اللَّهِ الْحُسْنَى' }, icone: '🌟', categorie: 'foi',
-    consigne: 'Les 99 noms d’Allah, 5 par jour : écoutez, trouvez le sens, écrivez, invoquez. Votre progression est gardée.',
-    meta: 'Les 99 noms, 5 par jour, avec jeux',
+    consigne: 'Les 99 noms d’Allah, 5, 10, 20, 33 ou les 99 par séance : écoutez, trouvez le sens, écrivez, invoquez. Votre progression est gardée.',
+    meta: 'Les 99 noms, liste complète et jeux',
     stockage: ['asma-prog'],
     ouvrir(vue, services) { ecranAccueil(vue) }
   });
