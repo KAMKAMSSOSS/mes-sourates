@@ -605,7 +605,8 @@ function init() {
 
 /* disposition officielle publiée par le mode admin */
 function imposer(s) {
-  state = { v: 1, installees: [...s.installees], favoris: [...s.favoris], etoiles: [...(s.etoiles || [])], retirees: [...(state.retirees || [])] };
+  const ret = Array.isArray(s.retirees) ? [...s.retirees] : [...(state.retirees || [])];
+  state = { v: 1, installees: s.installees.filter(x => !ret.includes(x)), favoris: s.favoris.filter(x => !ret.includes(x)), etoiles: (s.etoiles || []).filter(x => !ret.includes(x)), retirees: ret };
   save(); repeindre();
 }
 const disposition = () => JSON.parse(JSON.stringify(state));

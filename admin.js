@@ -37,8 +37,9 @@ function appliquer(o, force) {
   const caches = [...(o.masques || []), ...(o.verrou ? ['coins', 'rangement'] : [])];
   masque.textContent = BOUTONS.filter(([k]) => caches.includes(k)).map(([, , sel]) => sel + '{display:none!important}').join('') +
     (o.verrou ? '#tuiles h3:has(+[data-zone="etoiles"] .hvide),#tuiles [data-zone="etoiles"]:has(.hvide){display:none}' : '');
-  /* verrouillé : on revient toujours à l'officiel ; sinon une seule fois par publication */
-  if (!force && !o.verrou && LS.get('sour-officiel-v', 0) === o.version) return;
+  /* v2.0.17 : la disposition officielle ne s'applique QU'UNE FOIS par publication (verrouillée ou non).
+     Avant, le verrou la réimposait à chaque ouverture et annulait les installations et suppressions faites sur l'appareil. */
+  if (!force && LS.get('sour-officiel-v', 0) === o.version) return;
   if (o.applis) S.imposer(o.applis);
   if (o.taille) LS.set('sour-taille', o.taille);
   if (o.verrou) LS.set('sour-verrou', true); else if (LS.get('sour-officiel-v', 0) !== o.version) LS.set('sour-verrou', false);
