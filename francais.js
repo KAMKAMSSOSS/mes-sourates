@@ -29,8 +29,8 @@ const NOTIONS=[
   {f:'six',p:'6',a:'سِتَّة'},{f:'sept',p:'7',a:'سَبْعَة'},{f:'huit',p:'8',a:'ثَمَانِيَة'},{f:'neuf',p:'9',a:'تِسْعَة'},{f:'dix',p:'10',a:'عَشَرَة'},
   {f:'vingt',p:'20',a:'عِشْرُون'},{f:'cinquante',p:'50',a:'خَمْسُون'},{f:'cent',p:'100',a:'مِئَة'}]},
  {id:'jours',ic:'📅',t:'Les jours',sub:'Lundi, mardi… aujourd\'hui, demain',pic:false,items:[
-  {f:'lundi',p:'',a:'الِاثْنَيْن'},{f:'mardi',p:'',a:'الثُّلَاثَاء'},{f:'mercredi',p:'',a:'الْأَرْبِعَاء'},{f:'jeudi',p:'',a:'الْخَمِيس'},
-  {f:'vendredi',p:'',a:'الْجُمُعَة'},{f:'samedi',p:'',a:'السَّبْت'},{f:'dimanche',p:'',a:'الْأَحَد'},{f:"aujourd'hui",p:'📍',a:'الْيَوْم'},{f:'demain',p:'➡️',a:'غَداً'}]},
+  {f:'lundi',p:'1️⃣',a:'الِاثْنَيْن'},{f:'mardi',p:'2️⃣',a:'الثُّلَاثَاء'},{f:'mercredi',p:'3️⃣',a:'الْأَرْبِعَاء'},{f:'jeudi',p:'4️⃣',a:'الْخَمِيس'},
+  {f:'vendredi',p:'5️⃣',a:'الْجُمُعَة'},{f:'samedi',p:'6️⃣',a:'السَّبْت'},{f:'dimanche',p:'7️⃣',a:'الْأَحَد'},{f:"aujourd'hui",p:'📍',a:'الْيَوْم'},{f:'demain',p:'➡️',a:'غَداً'}]},
  {id:'courses',ic:'🛒',t:'Les courses',sub:'Au marché, au magasin',pic:true,items:[
   {f:'le pain',p:'🥖',a:'الْخُبْز'},{f:'le lait',p:'🥛',a:'الْحَلِيب'},{f:'les œufs',p:'🥚',a:'الْبَيْض'},{f:'les pommes',p:'🍎',a:'التُّفَّاح'},
   {f:'les tomates',p:'🍅',a:'الطَّمَاطِم'},{f:'la viande',p:'🥩',a:'اللَّحْم'},{f:'le poisson',p:'🐟',a:'السَّمَك'},{f:"l'eau",p:'💧',a:'الْمَاء'},
@@ -365,5 +365,7 @@ function endW(){const good=W.ok>=Math.ceil(W.list.length*.6);if(good)done(N,W.k)
   $('fr-wa').onclick=()=>startWrite(W.k);$('fr-wb').onclick=openNotion;
 }
 
+/* bug 9 : prénom réglable (sour-prenom) dans les phrases, phrase neutre si vide */
+(function(){const g=k=>{try{const v=localStorage.getItem(k);return v==null?'':JSON.parse(v)}catch(e){return ''}};const p=g('sour-prenom');NOTIONS.forEach(th=>(th.items||[]).forEach(it=>{if(typeof it.f==='string'&&it.f.indexOf('Amina')>=0)it.f=p?it.f.replace(/Amina/g,p):'Je me présente.'}))})();
 window.FR={open,_t:{compareFr,toks,NOTIONS}};
 })();

@@ -8,8 +8,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="fonts/fonts.css">
 <style>
 /* VOICE: tendre, calme, encourageant ; pour une maman de 65 ans.
    IDEA: un cahier d'écriture (lawh) posé sur la table, lignes réglées.
@@ -343,7 +342,7 @@ button:disabled{opacity:.45}
 <script src="coran-audio.js"></script>
 <script>
 {
-const VERSION='2.0.13';
+const VERSION='2.0.14';
 const SURAHS=window.CORAN||[];
 const BRAVO=['Bravo, c\'est parfait ! 🌟','Magnifique, tout est juste !','Machallah, très bien écrit !','Excellent, continuez comme ça !','Parfait, qu\'Allah vous facilite !'];
 const COURAGE=['Presque ! Regardez les mots en couleur et réessayez.','Très bon effort. Encore un petit essai ?','Vous avancez bien. On recommence ce verset ?','Pas de souci, on apprend en recommençant.'];
@@ -494,7 +493,7 @@ function renderHome(){
 function renderSubjects(){$('title').textContent='Mes sourates';show('v-home')}
 $('go-coran').addEventListener('click',()=>{if(window.CN)CN.reset();renderHome()});
 $('mback').addEventListener('click',renderHome);
-$('exback').addEventListener('click',()=>{if(audio)stopAudio();openMode()});
+$('exback').addEventListener('click',()=>{stopAudio();openMode()});
 $('go-fr').addEventListener('click',()=>window.FR&&window.FR.open());
 let start=0;
 const stopAudio=()=>{if(window.CA)CA.stop();audio=null};
@@ -595,7 +594,7 @@ function selfCheck(){
   const m=mode;mode='copy';renderVerse(null);mode=m;
   say('info','Je n\'arrive pas à lire l\'écriture en ce moment (pas d\'internet ?). Comparez vous-même avec le verset affiché :');
   const nb=$('nextbar');nb.innerHTML='<button class="big goldb" id="selfok">C\'est juste ✓</button><button class="big ghost" id="again">Je recommence</button>';
-  $('selfok').onclick=()=>{mark(S.n,mode==='all'?'all':vi,mode==='copy'?'copy':'mem');say('good',pick(BRAVO));nextButtons(true)};
+  $('selfok').onclick=()=>{mark(S.n,mode==='all'?'all':vi,mode==='copy'?'copy':'mem');if(mode==='all')span().forEach(i=>mark(S.n,i,'mem'));try{window.SOURATES&&SOURATES.services&&SOURATES.services.stats('verif','coran',1,'auto')}catch(e){}say('good',pick(BRAVO));nextButtons(true)};
   $('again').onclick=again;
 }
 function again(){strokes=[];hintN=0;tries=0;$('check').textContent='Vérifier';redraw();$('msg').className='msg';$('nextbar').innerHTML='';$('tip').style.display='';renderVerse(null)}
@@ -616,7 +615,8 @@ function finish(){
 
 /* ---------- réglages ---------- */
 $('opset').addEventListener('click',()=>{$('eng').value=cfg.eng;$('key').value=cfg.key;$('model').value=cfg.model;$('finger').checked=cfg.finger;$('setmsg').className='msg';$('ptbox').hidden=true;paintPenState();$('title').textContent='Réglages';show('v-set')});
-$('saveset').addEventListener('click',()=>{cfg={eng:$('eng').value,key:$('key').value.trim(),model:$('model').value.trim()||'gemini-flash-latest',finger:$('finger').checked};LS.set('sour-cfg',cfg);$('setmsg').className='msg on good';$('setmsg').textContent='Enregistré.'});
+$('v-set').insertAdjacentHTML('afterbegin','<label for="prenom">Prénom pour les phrases « Je m\'appelle… » (vide = phrase neutre)</label><input id="prenom" type="text" autocomplete="off" placeholder="ex. Fatima">');$('prenom').value=LS.get('sour-prenom','');
+$('saveset').addEventListener('click',()=>{cfg={eng:$('eng').value,key:$('key').value.trim(),model:$('model').value.trim()||'gemini-flash-latest',finger:$('finger').checked};LS.set('sour-prenom',$('prenom').value.trim());LS.set('sour-cfg',cfg);$('setmsg').className='msg on good';$('setmsg').textContent='Enregistré.'});
 let resetArm=false;
 $('reset').addEventListener('click',e=>{if(!resetArm){resetArm=true;e.target.textContent='Toucher encore pour confirmer';return}prog={};LS.set('sour-prog',prog);resetArm=false;e.target.textContent='Remettre les étoiles à zéro';$('setmsg').className='msg on info';$('setmsg').textContent='Étoiles remises à zéro.'});
 $('home').addEventListener('click',()=>{stopAudio();renderSubjects()});
@@ -714,6 +714,8 @@ fetch('index.html?v='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{
 <script src="apps-vie.js"></script>
 <script src="tajwid-data.js"></script>
 <script src="tajwid.js"></script>
+<script src="asma-data.js"></script>
+<script src="asma.js"></script>
 <script src="horsligne.js"></script>
 <script src="suivi.js"></script>
 <script src="epaule.js"></script>

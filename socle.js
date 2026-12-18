@@ -191,6 +191,7 @@ function ouvrir(id) {
   const a = REG.get(id);
   if (!a) return;
   if (window.__sourStopMedia) { try { window.__sourStopMedia() } catch (e) {} }
+  (window.__sourStops || []).forEach(f => { try { f() } catch (e) {} });
   const vue = assureVue(a);
   detail = false;
   try { if (a.ouvrir) a.ouvrir(vue, services) } catch (e) { console.warn('ouvrir ' + id, e) }
@@ -415,7 +416,7 @@ function quitter() {
 }
 function retour() {
   const v = vueActive();
-  try { window.VOIX?.stop(); window.CA?.stop(); window.__sourStopMedia?.() } catch (e) {}
+  try { window.VOIX?.stop(); window.CA?.stop(); window.__sourStopMedia?.(); (window.__sourStops || []).forEach(f => { try { f() } catch (e) {} }) } catch (e) {}
   if (v.startsWith('v-app-')) {
     if (detail) ouvrir(v.slice(6)); else quitter();
     return;

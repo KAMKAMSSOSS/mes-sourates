@@ -281,6 +281,13 @@ REG({
   stockage: ['sour-rappels', 'sour-reglages'],
   ouvrir(vue, services) {
     titre(vue, '📅 Mes rendez-vous');
+    const maintenant = Date.now();
+    const imminents = services.rappels.tous().filter(x => !x.fait && x.quand && x.quand > maintenant - 3600e3 && x.quand - maintenant < 864e5);
+    if (imminents.length) {
+      const x = imminents[0], quand = new Date(x.quand);
+      note(vue, '🔔 ' + (x.quoi || 'Rendez-vous') + ' — ' + quand.toLocaleString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }), 'try');
+      say((x.quoi || 'Rendez-vous') + ', le ' + quand.toLocaleString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }), 'fr');
+    }
     const r = services.rappels.tous().filter(x => !x.fait).sort((a, b) => (a.quand || 0) - (b.quand || 0));
     services.reglages().then(reg => {
       const rdv = (reg && reg.rendezvous) || [];

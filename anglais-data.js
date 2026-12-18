@@ -1,7 +1,7 @@
 /* Données du parcours d'anglais (v1.5.0). Format d'une ligne : [anglais, syllabes, image, arabe standard].
    Le sens en darija (champ d) n'est pas fourni ici : l'appli retombe sur l'arabe standard (voir Réglages). À faire relire par un locuteur avant d'ajouter. */
 (()=>{
-const T=(id,ic,t,sub,rows)=>({id,ic,t,sub,items:rows.map(r=>({e:r[0],s:r[1],p:r[2],a:r[3]}))});
+const T=(id,ic,t,sub,rows)=>({id,ic,t,sub,items:rows.map((r,i)=>{const m=/^([A-Z]), (.+)$/.exec(r[0]);return{id:id+'/'+(i+1),e:r[0],s:r[1],p:r[2],a:r[3],w:m?m[1]:null}})});
 window.EN_DATA={themes:[
 T('abc1','🔤','Les lettres A à I','Chaque lettre avec un mot',[
  ['A, apple','A, ap-ple','🍎','تُفَّاحَة'],['B, ball','B, ball','⚽','كُرَة'],['C, cat','C, cat','🐱','قِطَّة'],['D, dog','D, dog','🐶','كَلْب'],
@@ -17,7 +17,7 @@ T('num','🔢','Les chiffres','De zéro à dix',[
  ['Six','Six','6️⃣','سِتَّة'],['Seven','Sev-en','7️⃣','سَبْعَة'],['Eight','Eight','8️⃣','ثَمَانِيَة'],['Nine','Nine','9️⃣','تِسْعَة'],['Ten','Ten','🔟','عَشَرَة']]),
 T('sons','👂','Les sons difficiles','P et B, V et F, TH, I long et court',[
  ['Pen','Pen','🖊️','قَلَم'],['Bed','Bed','🛏️','سَرِير'],['Van','Van','🚐','سَيَّارَةُ نَقْل'],['Fish','Fish','🐟','سَمَكَة'],['Think','Think','🤔','يُفَكِّر'],
- ['Ship','Ship','🚢','سَفِينَة'],['Sheep','Sheep','🐑','خَرُوف'],['Cheese','Cheese','🧀','جُبْن'],['Bus','Bus','🚌','حَافِلَة'],['Three','Three','3️⃣','ثَلَاثَة']].filter(r=>r[0]!=='Three'&&r[0]!=='Fish'&&r[0]!=='Van')),
+ ['Ship','Ship','🚢','سَفِينَة'],['Sheep','Sheep','🐑','خَرُوف'],['Cheese','Cheese','🧀','جُبْن'],['Bus','Bus','🚌','حَافِلَة'],['Three','Three','3️⃣','ثَلَاثَة']]),
 T('family','👪','La famille','Maman, papa, les enfants',[
  ['Mother','Moth-er','👩','أُمّ'],['Father','Fa-ther','👨','أَب'],['Sister','Sis-ter','👧','أُخْت'],['Brother','Broth-er','👦','أَخ'],['Son','Son','👦','اِبْن'],
  ['Daughter','Daugh-ter','👧','اِبْنَة'],['Baby','Ba-by','👶','طِفْلٌ صَغِير'],['Grandmother','Grand-moth-er','👵','جَدَّة'],['Grandfather','Grand-fa-ther','👴','جَدّ'],

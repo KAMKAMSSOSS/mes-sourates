@@ -205,9 +205,38 @@ REG({
   stockage: [],
   ouvrir(vue) {
     titre(vue, '📚 Histoires des prophètes');
-    note(vue, 'Kamel ajoute ici les histoires audio, une fois les sources validées.', 'info');
     const gr = el('div', { className: 'cards subj' });
-    PROPHETES.forEach(p => gr.append(cardBtn('🌟', p, '', () => say(p, 'fr'))));
+  const EPISODES = [
+        { t: '🌊 Nuh et l’arche', ar: 'نُوحٌ وَالسَّفِينَةُ', txt: 'Nuh a construit une grande arche, comme Allah le lui avait demandé. Les croyants sont montés dedans. Puis le déluge est venu, et l’arche a flotté sur l’eau. Allah a sauvé ceux qui croyaient.' },
+        { t: '🔥 Ibrahim et le feu', ar: 'إِبْرَاهِيمُ وَالنَّارُ', txt: 'Ibrahim ne voulait adorer qu’Allah seul. On l’a jeté dans un grand feu. Mais Allah a dit au feu : « Sois frais et paisible pour Ibrahim. » Et le feu ne l’a pas brûlé.' },
+        { t: '👦 Yusuf et ses frères', ar: 'يُوسُفُ وَإِخْوَتُهُ', txt: 'Les frères de Yusuf étaient jaloux de lui. Ils l’ont jeté dans un puits. Puis Yusuf est devenu un grand responsable en Égypte. Il a pardonné à ses frères.' },
+        { t: '🌿 Musa et le buisson', ar: 'مُوسَىٰ وَالشَّجَرَةُ', txt: 'Musa a vu un buisson qui brûlait sans se consumer. Allah lui a parlé depuis le buisson. Il lui a dit d’aller parler à Pharaon, avec douceur.' },
+        { t: '🐋 Yunus et le grand poisson', ar: 'يُونُسُ وَالْحُوتُ', txt: 'Yunus est parti sans la permission d’Allah. Un grand poisson l’a avalé. Dans le ventre du poisson, il a invoqué Allah. Puis Allah l’a sauvé.' },
+        { t: '📖 La première révélation', ar: 'أَوَّلُ الْوَحْيِ', txt: 'Dans la grotte de Hira, l’ange Jibrîl est venu vers le Prophète Muhammad ﷺ. Il lui a dit : « Lis ! » C’était le début de la révélation du Coran.' }
+      ];
+      /* Les 6 récits ci-dessus sont résumés de mémoire (Mistral v2.1) : masqués tant que Kamel n'a pas validé une source.
+         Pour les montrer : localStorage 'sour-histoires-ok' = true (réglage à ajouter avec la source). */
+      if (!LS.get('sour-histoires-ok', false)) {
+        note(vue, 'Kamel ajoute ici les histoires, une fois les sources validées. En attendant, touchez un nom pour l\u2019entendre.', 'info');
+        PROPHETES.forEach(p => gr.append(cardBtn('🌟', p, '', () => say(p, 'fr'))));
+        vue.append(gr); return;
+      }
+      const faits = LS.get('sour-histoires', []);
+      note(vue, 'Histoires courtes à écouter.', 'info');
+      EPISODES.forEach((e, k) => {
+        const fait = faits.includes(k);
+        const b = cardBtn(e.t.split(' ')[0], e.t.slice(e.t.indexOf(' ') + 1), (fait ? '✔ Lu' : 'À écouter'), () => {
+          let zone = vue.querySelector('.histo-zone'); if (!zone) { zone = el('div', { className: 'histo-zone' }); vue.append(zone) }
+          zone.replaceChildren();
+          const row = el('div', { className: 'brow' });
+          row.append(el('h3', { textContent: e.t }), el('p', { className: 'ar', dir: 'rtl', textContent: e.ar }), el('p', { textContent: e.txt }));
+          const acts = el('div', { className: 'tools' });
+          acts.append(bigBtn('🔊 Écouter l’histoire', 'primary', () => say(e.t + '. ' + e.txt, 'fr')));
+          acts.append(bigBtn(fait ? '✔ Déjà lu' : '✅ J’ai écouté', 'ghost', () => { if (!faits.includes(k)) { faits.push(k); LS.set('sour-histoires', faits) } say('Bravo !', 'fr'); window.SOURATES.ouvrir('histoires-prophetes') }));
+          row.append(acts); zone.append(row);
+        });
+        gr.append(b);
+      });
     vue.append(gr);
   }
 });
@@ -392,7 +421,7 @@ REG({
     titre(vue, '💬 Parler en vrai');
     const zone = el('div'); vue.append(zone);
     const gr = el('div', { className: 'cards subj' });
-    DIALOGUES.forEach(d => gr.append(cardBtn(d.t.split(' ')[0], d.t.slice(d.t.indexOf(' ') + 1), d.l.length + ' phrases', () => {
+    DIALOGUES.forEach(d => gr.append(cardBtn(d.t.split(' ')[0], d.t.slice(d.t.indexOf(' ') + 1), (LS.get('sour-dialogues', []).includes(d.t) ? '✔ fait · ' : '') + d.l.length + ' phrases', () => {
       zone.querySelectorAll('.dlg').forEach(x => x.remove());
       const box = el('div', { className: 'dlg' });
       d.l.forEach(p => {
@@ -405,6 +434,7 @@ REG({
       const acts = el('div', { className: 'tools' });
       acts.append(bigBtn('🎤 Je réponds à voix haute', 'ghost', async () => {
         const r = await S().services.micro.enregistrer(15000);
+        if (r && r.blob && r.blob.size > 3000) { const f = LS.get('sour-dialogues', []); if (!f.includes(d.t)) { f.push(d.t); LS.set('sour-dialogues', f) } }
         if (!r) { say('Le micro est bloqué.', 'fr'); return }
         new Audio(URL.createObjectURL(r.blob)).play().catch(() => {});
       }));
