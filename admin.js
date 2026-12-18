@@ -15,7 +15,7 @@ const BOUTONS = [
   ['micro', 'Micro « Mes audios »', '#au-fab,#au-carte-accueil'], ['zoom', 'Boutons A− A+', '#zm-h'], ['rangement', 'Taille et rangement des dessins', '#tuiles .houtils'],
   ['coins', 'Étoiles et ⋮ sur les applis', '#tuiles .coin,#etoile-tete']
 ];
-const ETAPES = [['ecoute', 'Écouter et répéter'], ['recopie', 'Recopier'], ['memoire', 'Écrire de mémoire'], ['tajwid', 'Tajwîd'], ['francais', 'Français'], ['anglais', 'Anglais'], ['arabe', 'Arabe'], ['souffle', 'Respirer']];
+const ETAPES = [['ecoute', 'Écouter et répéter'], ['recopie', 'Recopier'], ['memoire', 'Écrire de mémoire'], ['tajwid', 'Tajwîd'], ['francais', 'Français'], ['anglais', 'Anglais'], ['arabe', 'Arabe'], ['asma', 'Noms d’Allah'], ['souffle', 'Respirer']];
 const ZOOMS = [80, 90, 100, 115, 130, 150, 175];
 
 const masque = el('style');

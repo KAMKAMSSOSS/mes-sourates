@@ -84,6 +84,7 @@ function programme() {
     { id: 'francais', nom: 'Français : le bon dessin' },
     { id: 'anglais', nom: 'Anglais : le bon dessin' },
     { id: 'arabe', nom: 'Arabe : le bon dessin' },
+    { id: 'asma', nom: 'Les noms d’Allah' },
     { id: 'souffle', nom: 'Respirer' }
   ].filter(e => !sans.includes(e.id));
 }
@@ -165,7 +166,21 @@ function ecran(...k) {
 function etape() {
   const e = c.plan[c.i];
   barre(); question = null;
-  ({ ecoute, recopie: () => ecriture('copy'), memoire: () => ecriture('mem'), tajwid: quizTajwid, francais: () => quizMots('francais'), anglais: () => quizMots('anglais'), arabe: () => quizMots('arabe'), souffle })[e.id](e);
+  ({ ecoute, recopie: () => ecriture('copy'), memoire: () => ecriture('mem'), tajwid: quizTajwid, francais: () => quizMots('francais'), anglais: () => quizMots('anglais'), arabe: () => quizMots('arabe'), asma: quizAsma, souffle })[e.id](e);
+}
+function quizAsma() {
+  const data = window.ASMA_DATA || []; if (data.length < 4) return proposerSuite();
+  const d = lire();
+  const appris = data.map((x, i) => ({ x, i })).filter(o => (d.acquis['asma:' + o.i] || 0) > 0);
+  const pool = appris.length >= 4 ? appris : data.map((x, i) => ({ x, i }));
+  const q = choisir(pool, 3, o => 'asma:' + o.i).map(o => {
+    const autres = choisir(pool.filter(y => y.i !== o.i), 2, y => 'asma:' + y.i);
+    return { cle: 'asma:' + o.i, libelle: 'Noms d’Allah : ' + o.x[1], consigne: 'Quel est le sens de ce nom ?', ar: o.x[0],
+      son: () => dire(o.x[0], 'ar'),
+      choix: melange([o, ...autres]).map(y => ({ txt: y.x[3] + ' ' + y.x[2], bon: y.i === o.i })) };
+  });
+  serie('asma', q);
+  dire('Écoutez le nom, puis touchez son sens.');
 }
 function ecoute(e) {
   const s = window.CORAN[e.v.n - 1];
