@@ -212,6 +212,7 @@ function exemplesTajwid() {
   (window.TAJWID_COURS || []).forEach(cours => cours.chapitres.filter(ch => ch.id === 'noun').forEach(ch => ch.fiches.forEach(f => {
     if (f.c) (f.ex || []).forEach(x => { if (x.v) l.push({ regle: f.c, v: x.v }) });
   })));
+  (window.TAJWID_NOTIONS || []).forEach(n => (n.exemples || []).forEach(x => { if (x.v) l.push({ regle: n.c, v: x.v }) }));
   return l;
 }
 /* série de questions : une bonne réponse parmi plusieurs gros boutons */
