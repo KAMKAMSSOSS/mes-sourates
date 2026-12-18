@@ -42,12 +42,10 @@ const BYID=Object.fromEntries(ALLA.map(i=>[i.id,i]));
 const BRAVO=['Bravo ! 🌟','Très bien !','Super !','Magnifique !','Bravo, tu avances bien !'];
 const GENTLE=['On regarde la bonne réponse, doucement.','Ce n\'est pas grave, on le revoit plus tard.','Écoute encore, ça vient.'];
 const SK=[['let','Lettres'],['lire','Lecture'],['ecrire','Écriture'],['ecoute','Écoute']];
-/* niveau d'effort Gemini par phase : un seul tableau (non branché pour l'instant, voir fiche Kamel) */
-const EFFORT_DEFAULT={plan:'high',correction:'medium',rapide:'low'};
 
 /* ---------- mémoire ---------- */
 let prog=Object.assign({items:{},days:[],sess:null,bilan:0,sk:{}},LS.get('ar-prog',{}));
-let acfg=Object.assign({tk:'auto',n:4,effort:EFFORT_DEFAULT},LS.get('ar-cfg',{}));
+let acfg=Object.assign({tk:'auto',n:4},LS.get('ar-cfg',{}));
 const save=()=>LS.set('ar-prog',prog);
 const today=()=>new Date().toISOString().slice(0,10);
 const DAYS=[0,1,3,7];
@@ -145,9 +143,9 @@ $('v-set').insertAdjacentHTML('beforeend',`
   <p id="ar-prog-txt"></p><p id="ar-fragile"></p><p id="ar-voices"></p>
   <label for="ar-tk">Voyelles brèves (tachkil)</label>
   <select id="ar-tk"><option value="auto">Automatique (sur les mots nouveaux, retirées ensuite)</option><option value="always">Toujours</option><option value="never">Jamais</option></select>
-  <label for="ar-n">Éléments nouveaux par séance</label>
+  <label for="ar-nn">Éléments nouveaux par séance</label>
   <select id="ar-nn"><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>8</option></select>
-  <p style="font-size:16px">Niveau d'effort Gemini par phase (non branché : l'appli marche sans Gemini ; la clé saisie plus haut ne sert qu'à lire l'écriture en secours) : conception « ${EFFORT_DEFAULT.plan} », correction « ${EFFORT_DEFAULT.correction} », vérification rapide « ${EFFORT_DEFAULT.rapide} ».</p>
+  
   <div class="tools"><button class="big ghost" id="ar-rebilan">Rejouer le mini-bilan</button></div>
 </div>`);
 function paintKamel(){
@@ -228,7 +226,8 @@ let mr=null,rch=[],rurl=null;
 $('ar-vrec').onclick=async()=>{const m=$('ar-vmsg');
  if(mr&&mr.state==='recording'){mr.stop();return}
  if(!navigator.mediaDevices||!window.MediaRecorder){m.className='msg on info';m.textContent='Cette tablette ne sait pas enregistrer la voix.';return}
- try{const stm=await navigator.mediaDevices.getUserMedia({audio:true});mr=new MediaRecorder(stm);rch=[];m.className='msg';
+ window.__sourStopMedia=()=>{try{if(mr&&mr.state==='recording')mr.stop()}catch(e){}};
+try{const stm=await navigator.mediaDevices.getUserMedia({audio:true});mr=new MediaRecorder(stm);rch=[];m.className='msg';
   mr.ondataavailable=e=>rch.push(e.data);
   mr.onstop=()=>{stm.getTracks().forEach(t=>t.stop());const b=new Blob(rch,{type:mr.mimeType||'audio/webm'});if(rurl)URL.revokeObjectURL(rurl);rurl=URL.createObjectURL(b);$('ar-vrec').textContent='🎤 Répéter';sayIt(L[li]);setTimeout(()=>{try{new Audio(rurl).play()}catch(e){}},1800)};
   mr.start();$('ar-vrec').textContent='⏹ Stop';setTimeout(()=>{if(mr&&mr.state==='recording')mr.stop()},5000)

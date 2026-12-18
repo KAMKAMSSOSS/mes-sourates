@@ -214,7 +214,7 @@
       status.textContent = 'Installe une voix française sur cet appareil pour écouter le solde.';
       return;
     }
-    window.VOIX.stop();
+    window.VOIX?.stop();
     status.textContent = '';
     const utterance = new SpeechSynthesisUtterance('Le solde total est de ' + euros.format(balance.total));
     utterance.voice = voice;

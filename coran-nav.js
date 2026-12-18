@@ -45,14 +45,14 @@ function stat(s,P){const p=P[s.n]||{};let m=0,any=0;for(let i=0;i<s.v.length;i++
 function card(s,P,F,from){const st=stat(s,P),isF=F.includes(s.n),pct=Math.round(st.m*100/st.len);
  const lab=st.done?'✓ Terminée':st.m?st.m+' / '+st.len+' versets de mémoire':st.any?'Commencée · '+st.len+' versets':st.len+' versets · pas commencée';
  return `<div class="card sc ${st.done?'done':st.prog?'prog':''}" data-open="${s.n}" ${from!=null?`data-from="${from}"`:''} role="button" tabindex="0"><span class="no">${s.n}</span><span class="nm ar">${esc(s.ar)}</span><span class="fr">${esc(s.fr)}</span><span class="meta">${esc(s.sub)}${from?' · à partir du verset '+(from+1):''}</span><span class="lab">${lab}</span><span class="bar"><b style="width:${pct}%"></b></span><button class="fav ${isF?'on':''}" data-fav="${s.n}" aria-label="${isF?'Retirer des favorites':'Mettre en favorite'}">${isF?'★':'☆'}</button></div>`}
-const cards=(arr,P,F)=>`<div class="cards">${arr.map(s=>card(s,P,F)).join('')}</div>`;
+const cards=(arr,P,F,fromMap)=>`<div class="cards">${arr.map(s=>card(s,P,F,fromMap&&fromMap[s.n])).join('')}</div>`;
 let tab='home',stack=[],typed='',qtxt='';
 const TABS=[['home','⭐','Accueil'],['num','🔢','Numéro'],['juz','📖','Parties'],['nom','🔤','Nom'],['taille','📏','Taille']];
 function tabs(){return `<div class="tabs">${TABS.map(t=>`<button data-tab="${t[0]}" class="${tab===t[0]&&!stack.length?'on':''}"><i>${t[1]}</i>${t[2]}</button>`).join('')}</div>`}
-function listView(title,arr,note){const P=prog(),F=favs();return `<div class="path"><button class="big ghost" data-back>← Retour</button><span class="t">${esc(title)} · ${arr.length}</span></div>${note?`<p class="note">${note}</p>`:''}${arr.length?cards(arr,P,F):'<p class="note">Aucune sourate ici pour le moment.</p>'}<div class="tools"><button class="big ghost" data-back>← Retour</button><button class="big ghost" data-home>⭐ Accueil</button></div>`}
+function listView(title,arr,note,fromMap){const P=prog(),F=favs();return `<div class="path"><button class="big ghost" data-back>← Retour</button><span class="t">${esc(title)} · ${arr.length}</span></div>${note?`<p class="note">${note}</p>`:''}${arr.length?cards(arr,P,F,fromMap):'<p class="note">Aucune sourate ici pour le moment.</p>'}<div class="tools"><button class="big ghost" data-back>← Retour</button><button class="big ghost" data-home>⭐ Accueil</button></div>`}
 function body(){
  const P=prog(),F=favs();
- if(stack.length){const t=stack[stack.length-1];return listView(t.title,t.arr,t.note)}
+ if(stack.length){const t=stack[stack.length-1];return listView(t.title,t.arr,t.note,t.fromMap)}
  if(tab==='home'){
   const L=LS.get('sour-last',null);let h='';
   if(L&&byN(L.n))h+=`<button class="big primary cont" data-open="${L.n}" data-from="${L.v||0}" data-go="1">▶ Continuer : ${esc(byN(L.n).fr)} · verset ${(L.v||0)+1}</button>`;
@@ -114,7 +114,7 @@ root.addEventListener('click',e=>{
   render();return}
  if((b=t.closest('[data-blk]'))){const a=+b.dataset.blk;push(a+' – '+Math.min(a+9,114),S.slice(a-1,a+9));return}
  if((b=t.closest('[data-juz]'))){const j=+b.dataset.juz,arr=S.filter(s=>s.jz.some(z=>z[0]===j));
-  const P=prog(),F=favs();stack.push({title:'Partie '+j,arr,note:'Les sourates de cette partie.'});render();scrollTo(0,0);return}
+  const fm={};arr.forEach(s=>{const z=(s.jz||[]).find(z=>z[0]===j);if(z&&z[1]>0)fm[s.n]=z[1]});stack.push({title:'Partie '+j,arr,note:'Les sourates de cette partie.',fromMap:fm});render();scrollTo(0,0);return}
  if((b=t.closest('[data-let]'))){const l=b.dataset.let;push('Lettre '+l,S.filter(s=>initial(s)===l));return}
  if((b=t.closest('[data-sz]'))){const g=window.__sz[+b.dataset.sz];push(g[0],S.filter(g[2]));return}
  if((b=t.closest('[data-rev]'))){push(b.dataset.rev==='M'?'Sourates mecquoises':'Sourates médinoises',S.filter(s=>s.t===b.dataset.rev));return}

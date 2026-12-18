@@ -26,6 +26,8 @@ const THEMES=[
   {e:'Good night',s:'Good night',p:'🌙',a:'تُصْبِحُ عَلَى خَيْر',d:'تُصْبِحُ عَلَى خَيْر'},
   {e:'My name is Amina',s:'My name is A-mi-na',p:'🙋‍♀️',a:'اِسْمِي أَمِينَة',d:'سْمِيتِي أَمِينَة'}]}
 ];
+/* bug 9 : prénom réglable (sour-prenom) */
+(function(){const g=k=>{try{const v=localStorage.getItem(k);return v==null?'':JSON.parse(v)}catch(e){return ''}};const p=g('sour-prenom');THEMES.forEach(th=>(th.items||[]).forEach(it=>{if(typeof it.e==='string'&&it.e.indexOf('Amina')>=0){if(p){it.e=it.e.replace(/Amina/g,p);it.s=(it.s||'').replace(/A-mi-na/g,p)}else{it.e='My name is…';it.s='My name is'}}}))})();
 if(window.EN_DATA)THEMES.push(...window.EN_DATA.themes);
 const ALL=THEMES.flatMap(t=>t.items.map(i=>Object.assign({th:t.id},i)));
 const BRAVO=['Bravo ! 🌟','Très bien !','Super !','Magnifique !','Bravo, tu avances bien !'];
@@ -40,8 +42,9 @@ const today=()=>new Date().toISOString().slice(0,10);
 const DAYS=[0,1,3,7]; // jours avant de revoir, selon la boîte
 const addDays=(d,n)=>{const x=new Date(d+'T12:00:00');x.setDate(x.getDate()+n);return x.toISOString().slice(0,10)};
 const W_=id=>prog.words[id]||(prog.words[id]={box:0,due:today(),seen:0});
-function review(it,good){const w=W_(it.e);w.seen++;w.box=good?Math.min(3,w.box+1):0;w.due=addDays(today(),DAYS[w.box]);save()}
-const isSeen=it=>!!prog.words[it.e];
+function clef(it){if(!it.id)return it.e;if(prog.words[it.id])return it.id;if(prog.words[it.e]){prog.words[it.id]=prog.words[it.e];delete prog.words[it.e];save();return it.id}return it.id}
+function review(it,good){const w=W_(clef(it));w.seen++;w.box=good?Math.min(3,w.box+1):0;w.due=addDays(today(),DAYS[w.box]);save()}
+const isSeen=it=>!!prog.words[clef(it)];
 const meaning=it=>ecfg.lang==='darija'&&it.d?it.d:it.a;
 
 /* ---------- voix ---------- */
@@ -192,6 +195,7 @@ $('en-vs').onclick=()=>sayEn(L[li]);$('en-vl').onclick=()=>sayEn(L[li],true);$('
 $('en-vnext').onclick=()=>{review(L[li],true);if(li<L.length-1){li++;showVoir()}else{afterL()}};
 /* Répéter à voix haute : elle s'enregistre (5 s max), l'appli redit le modèle puis rejoue sa voix. Rien n'est envoyé ni gardé. */
 let mr=null,rch=[],rurl=null;
+window.__sourStopMedia=()=>{try{if(mr&&mr.state==='recording')mr.stop()}catch(e){}};
 $('en-vrec').onclick=async()=>{const m=$('en-vmsg');
  if(mr&&mr.state==='recording'){mr.stop();return}
  if(!navigator.mediaDevices||!window.MediaRecorder){m.className='msg on info';m.textContent='Cette tablette ne sait pas enregistrer la voix.';return}
@@ -293,10 +297,11 @@ function runWrite(items,done){WL=items;wi=0;Wd=done;showW()}
 const wcur=()=>WL[wi];
 function splitLines(f){if(lines===1)return[f];const ws=f.split(' ');let b=1,df=1e9;for(let k=1;k<ws.length;k++){const x=ws.slice(0,k).join(' ').length,y=ws.slice(k).join(' ').length;if(Math.abs(x-y)<df){df=Math.abs(x-y);b=k}}return[ws.slice(0,b).join(' '),ws.slice(b).join(' ')]}
 function renderW(res){const it=wcur(),el=$('en-wv');el.classList.remove('hid');let k=0;
- el.innerHTML=`<span style="font-size:1.4em">${esc(it.p)}</span> `+it.e.split(' ').map(w=>{const n=toks(w).length,ss=res?res.words.slice(k,k+n):[];k+=n;const c=['miss','bad','mid','ok'].find(o=>ss.includes(o))||'';return `<span class="w ${c}">${esc(w)}</span>`}).join(' ')}
-function showW(){const it=wcur();strokes=[];setErase(false);wgot=0;lines=it.e.length>16?2:1;A.title('🇬🇧');
+ el.innerHTML=`<span style="font-size:1.4em">${esc(it.p)}</span> `+cible(it).split(' ').map(w=>{const n=toks(w).length,ss=res?res.words.slice(k,k+n):[];k+=n;const c=['miss','bad','mid','ok'].find(o=>ss.includes(o))||'';return `<span class="w ${c}">${esc(w)}</span>`}).join(' ')}
+const cible=it=>it.w||it.e;
+function showW(){const it=wcur();strokes=[];setErase(false);wgot=0;lines=cible(it).length>16?2:1;A.title('🇬🇧');
  $('en-ww').textContent=(wi+1)+' / '+WL.length;
- $('en-ghost').innerHTML=splitLines(it.e).map(t=>`<div class="gl">${esc(t)}</div>`).join('');
+ $('en-ghost').innerHTML=splitLines(cible(it)).map(t=>`<div class="gl">${esc(t)}</div>`).join('');
  $('en-wm').className='msg';$('en-wnext').hidden=true;$('en-check').disabled=false;$('en-check').textContent='Vérifier';$('en-tip').style.display='';
  renderW(null);A.show('en-w');requestAnimationFrame(sizePad);setTimeout(()=>sayEn(it),300)}
 $('en-wlisten').onclick=()=>sayEn(wcur());$('en-wslow').onclick=()=>sayEn(wcur(),true);
@@ -307,9 +312,9 @@ function okW(){if(!wgot){wgot=1;review(wcur(),true)}const last=wi===WL.length-1;
 $('en-check').addEventListener('click',async()=>{
  if(!strokes.length){wmsg('info','Écris d\'abord le mot avec le stylet ✍️');return}
  const b=$('en-check');b.disabled=true;b.innerHTML='<span class="wait"></span>';let res=null;
- try{res=best(await recog(),wcur().e)}catch(e){res=null}finally{b.disabled=false;b.textContent='Revérifier'}
+ try{res=best(await recog(),cible(wcur()))}catch(e){res=null}finally{b.disabled=false;b.textContent='Revérifier'}
  if(!res){renderW(null);wmsg('info','Je ne peux pas lire l\'écriture en ce moment (pas d\'internet ?). Compare toi-même avec le mot :');
-  const nb=$('en-wnext');nb.hidden=false;nb.textContent='C\'est juste ✓';nb.onclick=()=>{nb.textContent='▶';okW();wmsg('good',pick(BRAVO))};return}
+  const nb=$('en-wnext');nb.hidden=false;nb.textContent='C\'est juste ✓';nb.onclick=()=>{if(!wgot){wgot=1;review(wcur(),true)}wmsg('good',pick(BRAVO));const last=wi===WL.length-1;if(last)Wd();else{wi++;showW()}};return}
  renderW(res);const read=`<small>L'appli a lu : « ${esc(res.read)||'—'} ». Tu peux gommer et revérifier autant de fois que tu veux.</small>`;
  if(res.perfect||res.almost){wmsg('good',pick(BRAVO)+(res.perfect?'':'<br>Presque parfait : regarde les lettres en orange.')+read);sayEn(wcur());okW()}
  else{wmsg('try','On essaie encore ? Les mots justes sont en vert.'+read)}});
