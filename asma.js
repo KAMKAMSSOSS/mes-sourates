@@ -8,6 +8,19 @@
   const el = (t, p, ...k) => { const e = Object.assign(document.createElement(t), p || {}); e.append(...k.filter(x => x != null && x !== false)); return e };
   const btn = (txt, cls, fn) => { const b = el('button', { type: 'button', className: 'big ' + (cls || 'ghost'), textContent: txt }); b.addEventListener('click', fn); return b };
   const say = (t, l) => { const v = S.services.voix || window.VOIX; if (v) v.say(t, l || 'fr') };
+  /* v2.0.21 : voix arabe enregistrée pour chacun des 99 noms (asma-audio/NNN.mp3), la voix de la tablette sert de secours */
+  let auAsma = null;
+  const stopAsma = () => { if (auAsma) { try { auAsma.pause() } catch (e) {} auAsma = null } };
+  (window.__sourStops = window.__sourStops || []).push(stopAsma);
+  const dire = d => {
+    const i = DATA.findIndex(x => x[0] === d[0]);
+    if (i < 0) return say(d[0], 'ar');
+    const v = S.services.voix || window.VOIX; if (v && v.stop) v.stop();
+    stopAsma();
+    fetch('asma-audio/' + String(i + 1).padStart(3, '0') + '.mp3').then(r => { if (!r.ok) throw 0; return r.blob() })
+      .then(b => { const a = new Audio(URL.createObjectURL(b)); auAsma = a; a.onended = () => { URL.revokeObjectURL(a.src); if (auAsma === a) auAsma = null }; return a.play() })
+      .catch(() => say(d[0], 'ar'));
+  };
   const melange = a => a.map(x => [Math.random(), x]).sort((x, y) => x[0] - y[0]).map(x => x[1]);
 
   /* progression Leitner : 'asma-prog' = {indice:{box,due,seen}} */
@@ -55,7 +68,7 @@
       el('p', { className: 'as-sens', textContent: d[3] + ' ' + d[2] }));
     if (avecActions) {
       const acts = el('div', { className: 'tools' });
-      acts.append(btn('🔊 Écouter en arabe', 'primary', () => say(d[0], 'ar')),
+      acts.append(btn('🔊 Écouter en arabe', 'primary', () => dire(d)),
         btn('🔊 Le sens en français', 'ghost', () => say(d[2], 'fr')),
         btn('🗣️ J’ai répété', 'ghost', () => { vu(i); say('Bravo !', 'fr'); }));
       c.append(acts);
@@ -101,7 +114,7 @@
         el('p', { className: 'as-tr', textContent: d[1] }),
         el('p', { className: 'as-sens', textContent: d[3] + ' ' + d[2] }));
       const acts = el('div', { className: 'tools' });
-      acts.append(btn('🔊 Écouter en arabe', 'primary', () => say(d[0], 'ar')), btn('🔊 Le sens', 'ghost', () => say(d[2], 'fr')));
+      acts.append(btn('🔊 Écouter en arabe', 'primary', () => dire(d)), btn('🔊 Le sens', 'ghost', () => say(d[2], 'fr')));
       c.append(acts); vue.append(c);
     });
     scrollTo(0, 0);
@@ -122,7 +135,7 @@
     vue.replaceChildren(el('h2', { textContent: '❓ Quel est le sens ?' }),
       el('div', { className: 'tools' }, btn('◀ Retour', 'ghost', () => ecranAccueil(vue))),
       el('p', { className: 'ar as-nom', dir: 'rtl', textContent: d[0], style: 'text-align:center' }),
-      el('div', { className: 'tools' }, btn('🔊 Écouter le nom', 'primary', () => say(d[0], 'ar'))));
+      el('div', { className: 'tools' }, btn('🔊 Écouter le nom', 'primary', () => dire(d))));
     const z = el('div', { className: 'as-choix' });
     choix.forEach(k => {
       const b = el('button', { type: 'button', textContent: DATA[k][3] + ' ' + DATA[k][2] });
@@ -188,7 +201,7 @@
         el('div', { className: 'tools' }, btn('◀ Retour', 'ghost', () => ecranAccueil(vue))),
         el('p', { className: 'lead', textContent: avecModele ? 'Recopiez le nom dans le cadre, avec le stylet.' : 'Maintenant sans modèle : écrivez le nom de mémoire.' }),
         el('p', { className: 'ar as-nom', dir: 'rtl', textContent: avecModele ? d[0] : '…', style: 'text-align:center' }),
-        el('div', { className: 'tools' }, btn('🔊 Écouter', 'ghost', () => say(d[0], 'ar'))));
+        el('div', { className: 'tools' }, btn('🔊 Écouter', 'ghost', () => dire(d))));
       const pad = el('div', { className: 'as-pad' });
       const cv = el('canvas'); pad.append(cv);
       const ctx = cv.getContext('2d');
@@ -240,7 +253,7 @@
       const i = appris[k % appris.length], d = DATA[i];
       zone.replaceChildren(el('p', { className: 'ar as-nom', dir: 'rtl', textContent: d[0] }),
         el('p', { className: 'as-tr', textContent: d[1] + ' — ' + d[2] }));
-      say(d[0], 'ar');
+      dire(d);
     };
     const acts = el('div', { className: 'tools' });
     acts.append(btn('📿 Nom suivant', 'primary', () => { compte++; k++; compteur.textContent = compte + ' nom' + (compte > 1 ? 's' : '') + ' récité' + (compte > 1 ? 's' : ''); poser() }));

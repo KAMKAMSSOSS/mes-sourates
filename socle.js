@@ -188,9 +188,22 @@ function barreConsigne(vue, a) {
   b.addEventListener('click', () => { if (services.voix) services.voix.say(cons, 'fr') });
   vue.prepend(el('div', { className: 'appbar' }, p, b));
 }
+/* v2.0.21 : applis « grisées » = coquilles pas encore remplies. Liste réglable par l'admin (officiel.grisees), copie locale 'sour-grisees'. */
+const GRISEES_DEF = ['prieres', 'histoires-prophetes', 'appareils', 'rendez-vous', 'whatsapp-raccourcis', 'defis-famille', 'plats-sante', 'glycemie-bt', 'meteo', 'coran-sens'];
+const grisees = () => { const g = LS.get('sour-grisees', null); return Array.isArray(g) ? g : [...GRISEES_DEF] };
+const grisee = id => grisees().includes(id);
+function setGrisees(l) { LS.set('sour-grisees', Array.isArray(l) ? l.filter(x => typeof x === 'string') : []); repeindre() }
+function avisGrise(a) {
+  const ok = el('button', { type: 'button', className: 'big primary', textContent: 'OK' });
+  const v = el('div', { className: 'voile' }, el('div', { className: 'feuille' }, el('p', { textContent: '🚧 « ' + a.nom.fr + ' » n\u2019est pas encore prête. Kamel doit encore la remplir.' }), ok));
+  ok.addEventListener('click', () => v.remove());
+  document.body.append(v);
+  if (services.voix) services.voix.say('Cette appli n\u2019est pas encore prête.', 'fr');
+}
 function ouvrir(id) {
   const a = REG.get(id);
   if (!a) return;
+  if (!a.transversal && grisee(id) && !(window.SOURATES && window.SOURATES.adminActif)) { avisGrise(a); return }
   if (window.__sourStopMedia) { try { window.__sourStopMedia() } catch (e) {} }
   (window.__sourStops || []).forEach(f => { try { f() } catch (e) {} });
   const vue = assureVue(a);
@@ -210,10 +223,11 @@ const colonnes = () => LS.get('sour-taille', innerWidth < 600 ? 2 : 3);
 const surAccueil = () => state.favoris.filter(id => REG.has(id) && !REG.get(id).transversal && state.installees.includes(id));
 function tuile(id) {
   const a = REG.get(id), e = etat(id);
-  const t = el('div', { className: 'htile' });
+  const t = el('div', { className: 'htile' + (grisee(id) ? ' grisee' : '') });
   t.setAttribute('data-tuile', id);
   const ouvre = bouton('ouvrir', '', 'ht-ouvrir');
   ouvre.append(el('span', { className: 'ico', textContent: a.icone || '📦' }), el('span', { className: 'fr', textContent: a.nom.fr }));
+  if (grisee(id)) ouvre.append(el('span', { className: 'gbadge', textContent: '🚧 À remplir' }));
   t.append(ouvre,
     bouton('gerer', '⋮', 'coin ht-menu', 'Gérer ' + a.nom.fr),
     bouton('etoile', e.etoile ? '★' : '☆', 'coin ht-etoile' + (e.etoile ? ' on' : ''), (e.etoile ? 'Retirer des favoris : ' : 'Mettre en favori : ') + a.nom.fr));
@@ -425,11 +439,12 @@ function peindreBiblio() {
     const grille = el('div', { className: 'bgrille' });
     l.forEach(a => {
       const e = etat(a.id);
-      const t = el('div', { className: 'btile' + (e.installe ? ' inst' : '') + (selMode ? ' selmode' : '') + (selMode && selSet.has(a.id) ? ' sel' : '') });
+      const t = el('div', { className: 'btile' + (e.installe ? ' inst' : '') + (grisee(a.id) ? ' grisee' : '') + (selMode ? ' selmode' : '') + (selMode && selSet.has(a.id) ? ' sel' : '') });
       if (selMode) t.append(el('span', { className: 'selcase', textContent: selSet.has(a.id) ? '✔' : '' }));
       t.setAttribute('data-app', a.id);
       const haut = bouton('gerer', '', 'btile-haut', a.nom.fr + ' : en savoir plus');
       haut.append(el('span', { className: 'bico', textContent: a.icone || '📦' }), el('span', { className: 'bnom', textContent: a.nom.fr }));
+      if (grisee(a.id)) haut.append(el('span', { className: 'gbadge', textContent: '🚧 À remplir' }));
       t.append(haut, bouton('etoile', e.etoile ? '★' : '☆', 'coin ht-etoile' + (e.etoile ? ' on' : ''), 'Favori : ' + a.nom.fr),
         e.installe ? bouton('ouvrir', '▶ Ouvrir', 'btile-act') : bouton('installer', '⬇ Installer', 'btile-act plein'));
       grille.append(t);
@@ -611,7 +626,7 @@ function imposer(s) {
 }
 const disposition = () => JSON.parse(JSON.stringify(state));
 const retirees = () => state.retirees.map(id => ({ id, nom: (REG.get(id) && REG.get(id).nom && REG.get(id).nom.fr) || id }));
-window.SOURATES = { register, apps, ouvrir, accueil, installer, desinstaller, favori, etoile, etat, services, LS, imposer, disposition, retirees };
+window.SOURATES = { grisees, grisee, setGrisees, register, apps, ouvrir, accueil, installer, desinstaller, favori, etoile, etat, services, LS, imposer, disposition, retirees };
 if (document.readyState !== 'loading') init(); else document.addEventListener('DOMContentLoaded', init);
 window.addEventListener('load', () => { services.voix = window.VOIX || services.voix; initModules(); peindreAccueil(); peindreBiblio(); });
 })();
