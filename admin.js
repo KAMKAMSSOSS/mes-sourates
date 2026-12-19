@@ -10,10 +10,11 @@ const btn = (txt, cls, fn) => { const b = el('button', { type: 'button', classNa
 
 /* ce qu'on peut cacher : [clé, nom, sélecteur] */
 const BOUTONS = [
-  ['epaule', 'Carte « Sur l’épaule »', '#ep-carte'], ['reprendre', '« Continuer »', '#tuiles .reprendre'], ['biblio', 'Bibliothèque', '#go-biblio'],
+  ['epaule', 'Carte « Sur l’épaule »', '#ep-carte'], ['biblio', 'Bibliothèque', '#go-biblio'],
   ['horsligne', 'Hors connexion', '#go-hl'], ['aide', 'Aide', '#go-aide'], ['reglages', 'Réglages', '#opset'], ['progression', 'Progression', '#opsuivi'],
-  ['micro', 'Micro « Mes audios »', '#au-fab,#au-carte-accueil'], ['zoom', 'Boutons A− A+', '#zm-h'], ['rangement', 'Taille et rangement des dessins', '#tuiles .houtils'],
-  ['coins', 'Étoiles et ⋮ sur les applis', '#tuiles .coin,#etoile-tete']
+  ['micro', 'Micro « Mes audios »', '#au-fab,#au-carte-accueil'], ['zoom', 'Boutons A− A+', '#zm-h'],
+  ['top3', 'Les 3 grosses cartes', '#mama-top3'], ['jauges', 'Les jauges du jour', '#mama-jauges'],
+  ['dock', 'Le dock du bas', '#mama-dock'], ['assistance', 'Les boutons d’assistance et le voyant IA', '#mama-flottants,#mama-voyant']
 ];
 const ETAPES = [['ecoute', 'Écouter et répéter'], ['recopie', 'Recopier'], ['memoire', 'Écrire de mémoire'], ['tajwid', 'Tajwîd'], ['francais', 'Français'], ['anglais', 'Anglais'], ['arabe', 'Arabe'], ['asma', 'Noms d’Allah'], ['souffle', 'Respirer']];
 const ZOOMS = [80, 90, 100, 115, 130, 150, 175];
@@ -45,23 +46,26 @@ document.head.append(masque, el('style', { textContent: `
 #admin-bandeau[hidden]{display:none}
 #admin-bandeau strong{font-size:21px}
 #v-admin input[type=password]{font:inherit;font-size:30px;width:100%;min-height:72px;text-align:center;border-radius:16px;border:3px solid var(--line)}
+@media(max-width:600px){#admin-bandeau{padding:10px 12px;font-size:16px}#admin-bandeau strong{font-size:18px}}
 ` }));
 
 /* ---------- appliquer la disposition officielle ---------- */
 const libre = () => LS.get('sour-libre', false);
 function appliquer(o, force) {
-  if (!o || !o.version || libre()) { masque.textContent = ''; return }
-  /* verrouillé : pas d'étoiles, de ⋮ ni de rangement, pour que rien ne bouge par accident */
+  if (!o || !o.version) { masque.textContent = ''; return }
+  // « Cet appareil garde ses réglages » reste possible ; « Forcer maintenant » passe outre une fois.
+  if (libre() && !force) { masque.textContent = ''; return }
   const caches = [...(o.masques || []), ...(o.verrou ? ['coins', 'rangement'] : [])];
-  masque.textContent = BOUTONS.filter(([k]) => caches.includes(k)).map(([, , sel]) => sel + '{display:none!important}').join('') +
-    (o.verrou ? '#tuiles h3:has(+[data-zone="etoiles"] .hvide),#tuiles [data-zone="etoiles"]:has(.hvide){display:none}' : '');
-  /* v2.0.17 : la disposition officielle ne s'applique QU'UNE FOIS par publication (verrouillée ou non).
-     Avant, le verrou la réimposait à chaque ouverture et annulait les installations et suppressions faites sur l'appareil. */
-  if (Array.isArray(o.grisees)) S.setGrisees(o.grisees); // v2.0.21 : purement visuel, pris à chaque fois
-  if (!force && LS.get('sour-officiel-v', 0) === o.version) return;
-  if (o.applis) S.imposer(o.applis);
-  if (o.taille) LS.set('sour-taille', o.taille);
-  if (o.verrou) LS.set('sour-verrou', true); else if (LS.get('sour-officiel-v', 0) !== o.version) LS.set('sour-verrou', false);
+  masque.textContent = BOUTONS.filter(([k]) => caches.includes(k)).map(([, , sel]) => sel + '{display:none!important}').join('');
+  if (Array.isArray(o.grisees)) S.setGrisees(o.grisees);
+  const changeVersion = LS.get('sour-officiel-v', 0) !== o.version;
+  // v2.1 : en mode verrouillé, l'admin est bien la source définitive. Sinon, on préserve la liberté locale entre deux publications.
+  if (force || changeVersion || o.verrou) {
+    if (o.applis) S.imposer(o.applis);
+    if (o.taille) LS.set('sour-taille', o.taille);
+    LS.set('sour-verrou', !!o.verrou);
+  }
+  // Ces réglages sont réappliqués À CHAQUE sync : un ancien cache ne peut plus tamponner la version sans les écrire.
   if (o.zoom) window.ZOOM?.apply(o.zoom);
   if (o.vitesse) LS.set('sour-voix', Object.assign(LS.get('sour-voix', {}), { r: o.vitesse }));
   if (o.epaule) LS.set('sour-epaule-reglage', o.epaule);
@@ -71,24 +75,28 @@ function appliquer(o, force) {
     Object.assign(cfg, o.ecriture);
     LS.set('sour-cfg', Object.assign(LS.get('sour-cfg', {}), o.ecriture));
   }
+  if (window.MAMA) window.MAMA.appliquerOfficiel(o); // Top 3, dock, jauges, eau et outils, après la disposition
   LS.set('sour-officiel-v', o.version);
-  S.imposer(o.applis || S.disposition()); // repeint l'accueil avec les nouvelles tailles
 }
-async function synchroniser() {
+async function synchroniser(force) {
   try {
     const r = await fetch(URL_, { cache: 'no-store' });
     if (r.ok) LS.set('sour-officiel', await r.json());
   } catch (e) { /* hors ligne : on garde la dernière reçue */ }
-  appliquer(LS.get('sour-officiel', null));
+  const o = LS.get('sour-officiel', null);
+  appliquer(o, !!force);
+  return o;
 }
 
 /* ---------- l'écran admin ---------- */
 let mdp = '', brouillon = null, message = '', statut = '';
+let accuses = [], historique = LS.get('sour-admin-historique', []);
 /* v2.0.18 : bandeau « mode admin actif » toujours visible, et publication automatique à chaque réglage */
 const bandeau = el('div', { id: 'admin-bandeau', hidden: true });
 bandeau.setAttribute('role', 'status');
 function majBandeau() {
-  S.adminActif = !!mdp;
+  document.body.classList.toggle('mama-admin-on', !!mdp);
+  S.adminActif = !!mdp && !window.MAMA?.apercu?.();
   if (!mdp) { bandeau.hidden = true; return }
   bandeau.hidden = false;
   bandeau.replaceChildren(el('strong', { textContent: '🔐 MODE ADMIN ACTIF' }), el('span', { textContent: ' — ce que vous réglez est publié tout de suite sur TOUS les appareils. ' + statut }));
@@ -107,12 +115,15 @@ async function publierBrouillon() {
     const { version, ...officiel } = brouillon;
     const j = await envoyer({ mdp, officiel });
     if (!j.ok) throw new Error();
+    historique = historique.concat([{ date: Date.now(), officiel: j.officiel }]).slice(-20);
+    LS.set('sour-admin-historique', historique);
     brouillon = depuis(j.officiel); LS.set('sour-officiel', j.officiel); appliquer(j.officiel, true);
     statut = '✅ Publié (version ' + j.officiel.version + ').';
     message = '✅ Publié (version ' + j.officiel.version + '). Les autres appareils la prennent dans la minute, ou à leur prochaine ouverture.';
   } catch (e) { statut = '⚠ La publication n’a pas marché (internet ou Tailscale).'; message = statut }
   majBandeau();
   if (vue() && vue().classList.contains('on')) peindre();
+  actualiserAccuses();
 }
 const vue = () => byId('v-admin');
 function montrer(...k) { vue().replaceChildren(...k.filter(Boolean)); window.APP.title('Mode admin'); window.APP.show('v-admin') }
@@ -143,13 +154,54 @@ function depuis(o) {
     sport: Object.assign({}, SPORT_DEF, LS.get('sour-sport-reglage', {})),
     grisees: S.grisees()
   };
+  Object.assign(base, window.MAMA?.adminBase?.() || {}); // Top 3, dock, jauges, eau et outils
   /* les applis : toujours celles de CET appareil (ce que l'admin voit et règle), pas l'ancienne publication */
-  if (o && o.version) { const { version, date, ...reste } = o; const r = Object.assign(base, reste, { version, applis: S.disposition() }); r.sport = Object.assign({}, SPORT_DEF, reste.sport || {}); return r }
-  return base;
+  let r = base;
+  if (o && o.version) { const { version, date, ...reste } = o; r = Object.assign(base, reste, { version, applis: S.disposition() }); }
+  r.sport = Object.assign({}, SPORT_DEF, r.sport || {});
+  const C = window.MamaCore;
+  if (C) {
+    const valides = new Set(S.apps().filter(a => !a.transversal).map(a => a.id));
+    const installes = r.applis.installees.filter(id => valides.has(id) && !S.grisee(id));
+    Object.assign(r, C.normaliserReglages({ top3: r.top3, dock: r.dock, jauges: r.jauges, outils: r.outils, yeux: r.yeux, eau: r.eau }, installes, r.applis.favoris));
+  }
+  return r;
 }
 const ligne = (nom, ...boutons) => el('div', { className: 'ad-l' }, el('span', { textContent: nom }), ...boutons);
 const rond = (txt, on, fn, label) => { const b = el('button', { type: 'button', textContent: txt, className: on ? 'on' : '' }); if (label) b.setAttribute('aria-label', label); b.addEventListener('click', () => { fn(); auto(); peindre() }); return b };
 const bascule = (liste, v) => { const i = liste.indexOf(v); if (i < 0) liste.push(v); else liste.splice(i, 1) };
+async function actualiserAccuses() {
+  let nouveaux = [];
+  try {
+    const r = await fetch('/suivi/stats', { cache: 'no-store' });
+    if (!r.ok) throw 0;
+    nouveaux = (await r.json()).appareils || [];
+  } catch (e) { nouveaux = []; }
+  const change = JSON.stringify(accuses) !== JSON.stringify(nouveaux);
+  accuses = nouveaux;
+  if (change && mdp && vue()?.classList.contains('on')) { const y = scrollY; peindre(); scrollTo(0, y); }
+}
+async function testerDiffusion() {
+  if (!mdp) return;
+  message = '⏳ Test de bout en bout : publication, reception sur cet appareil, puis accusé sur PC1…'; peindre();
+  await publierBrouillon();
+  const officiel = LS.get('sour-officiel', null);
+  await synchroniser(true);
+  if (window.SUIVI) await window.SUIVI.envoyer();
+  await actualiserAccuses();
+  const id = LS.get('sour-appareil', null), appareil = accuses.find(a => a.id === id);
+  const etat = window.MamaCore?.accusReception(appareil, officiel?.version, byId('ver')?.textContent);
+  message = etat === 'applique' ? '✅ Test réussi : la publication est appliquée et PC1 a reçu l’accusé de cet appareil.'
+    : etat === 'ancienne' ? '⚠ Cet appareil a reçu les réglages, mais PC1 voit encore une ancienne version de l’appli.'
+    : '⏳ Publication appliquée ici, mais l’accusé PC1 n’est pas encore visible. Vérifiez Tailscale et réessayez dans une minute.';
+  peindre();
+}
+async function restaurerPublication(h) {
+  if (!window.confirm('Restaurer les réglages du ' + new Date(h.date).toLocaleString('fr-FR') + ' ?\n\nCela crée une NOUVELLE publication ; l’historique n’est pas effacé.')) return;
+  brouillon = depuis(h.officiel);
+  if (h.officiel.applis) brouillon.applis = JSON.parse(JSON.stringify(h.officiel.applis));
+  await publierBrouillon();
+}
 function peindre() {
   const a = brouillon.applis; a.retirees = a.retirees || [];
   const toutes = S.apps().filter(x => !x.transversal && !a.retirees.includes(x.id));
@@ -165,23 +217,43 @@ function peindre() {
   const zoom = d => { const i = ZOOMS.indexOf(brouillon.zoom); brouillon.zoom = ZOOMS[Math.max(0, Math.min(ZOOMS.length - 1, i + d))] };
   const publier = publierBrouillon;
   const desi = toutes.filter(x => !a.installees.includes(x.id));
+  const normaliserChoix = () => {
+    const C = window.MamaCore; if (!C) return;
+    const ids = toutes.filter(x => !a.retirees.includes(x.id) && !brouillon.grisees.includes(x.id) && a.installees.includes(x.id)).map(x => x.id);
+    brouillon.top3 = C.normaliserTop3(brouillon.top3, ids, a.favoris);
+    brouillon.dock = C.normaliserDock(brouillon.dock, ids);
+  };
   const connus = Object.fromEntries((S.retirees ? S.retirees() : []).map(x => [x.id, x.nom]));
   const elim = a.retirees.map(id => ({ id, nom: nomsElim[id] || connus[id] || id }));
   /* v2.0.19 : éliminer pour de bon (pour TOUS les appareils) les applis désinstallées ; reste réversible */
-  const eliminer = ids => ids.forEach(id => {
-    const x = toutes.find(y => y.id === id); if (x) nomsElim[id] = (x.icone || '📦') + ' ' + x.nom.fr;
-    if (!a.retirees.includes(id)) a.retirees.push(id);
-    a.installees = a.installees.filter(y => y !== id); a.favoris = a.favoris.filter(y => y !== id); a.etoiles = a.etoiles.filter(y => y !== id);
-  });
+  const eliminer = ids => {
+    ids.forEach(id => {
+      const x = toutes.find(y => y.id === id); if (x) nomsElim[id] = (x.icone || '📦') + ' ' + x.nom.fr;
+      if (!a.retirees.includes(id)) a.retirees.push(id);
+      a.installees = a.installees.filter(y => y !== id); a.favoris = a.favoris.filter(y => y !== id); a.etoiles = a.etoiles.filter(y => y !== id);
+      brouillon.top3 = (brouillon.top3 || []).filter(y => y !== id); brouillon.dock = (brouillon.dock || []).filter(y => y !== id);
+    });
+    normaliserChoix();
+  };
   const sur1 = x => rond('🗑 Éliminer', false, () => { if (window.confirm('Éliminer « ' + x.nom.fr + ' » pour TOUS les appareils ?\n\nElle disparaît de l’accueil et de la Bibliothèque partout. Le travail déjà fait est gardé. Vous pourrez la remettre depuis cet écran.')) eliminer([x.id]); else { /* rien */ } }, 'Éliminer pour tous : ' + x.nom.fr);
   const toutDesi = () => btn('🗑 Éliminer pour tous les appareils les ' + desi.length + ' applis désinstallées', 'ghost', () => {
     if (!window.confirm('Éliminer ' + desi.length + ' applis désinstallées pour TOUS les appareils ?\n\n' + desi.slice(0, 8).map(x => x.nom.fr).join(', ') + (desi.length > 8 ? '…' : '') + '\n\nVous pourrez les remettre depuis cet écran.')) return;
     eliminer(desi.map(x => x.id)); auto(); peindre();
   });
+  const officielActuel = LS.get('sour-officiel', null), versionApp = byId('ver')?.textContent || '';
+  const lignesAccuses = accuses.map(appareil => {
+    const etat = window.MamaCore?.accusReception(appareil, officielActuel?.version, versionApp);
+    const texte = etat === 'applique' ? '✅ réglages ' + officielActuel?.version + ' appliqués · appli ' + (appareil.version || '?')
+      : etat === 'ancienne' ? '⚠ ancienne appli ' + (appareil.version || '?') : '⏳ en attente (réglages v' + (appareil.instantane?.admin?.officiel ?? '?') + ')';
+    return ligne(appareil.nom + ' · vu ' + new Date(appareil.vu || 0).toLocaleString('fr-FR'), el('span', { textContent: texte }));
+  });
+  const lignesHistorique = historique.slice().reverse().map(h => ligne('Version ' + h.officiel.version + ' · ' + new Date(h.date).toLocaleString('fr-FR'),
+    btn('↩ Restaurer', 'ghost', () => restaurerPublication(h))));
   montrer(el('h2', { textContent: '🔐 Mode admin' }),
     el('p', { className: 'msg on try', textContent: '🔐 Vous êtes en mode admin. Chaque réglage est publié automatiquement et appliqué sur TOUS les appareils (la tablette de votre mère le reprend dans la minute).' }),
-    el('h3', { textContent: 'Sur l’accueil : ' + sur.length + ' appli(s)' }), ...surLignes,
-    el('h3', { textContent: 'Pas sur l’accueil' }), ...horsLignes,
+    ...(window.MAMA ? window.MAMA.adminRows({ brouillon, ligne, rond, el, changed: () => { auto(); peindre(); } }) : [
+      el('h3', { textContent: 'Sur l’accueil : ' + sur.length + ' appli(s)' }), ...surLignes,
+      el('h3', { textContent: 'Pas sur l’accueil' }), ...horsLignes]),
     el('h3', { textContent: 'Désinstallées : ' + desi.length + ' (éliminables pour tous)' }),
     ...(desi.length ? [...desi.map(x => ligne(nom(x), sur1(x))), toutDesi()] : [el('p', { textContent: 'Aucune.' })]),
     el('h3', { textContent: 'Éliminées pour tous les appareils : ' + elim.length }),
@@ -189,11 +261,10 @@ function peindre() {
     el('h3', { textContent: 'Applis grisées : ' + brouillon.grisees.filter(id => toutes.some(x => x.id === id)).length + ' (pas encore remplies)' }),
     el('p', { textContent: 'Une appli grisée garde son dessin mais est pâle, avec « À remplir » : votre mère la voit vide et ne peut pas l’ouvrir. Vous, en mode admin, pouvez toujours l’ouvrir.' }),
     ...toutes.slice().sort((x, y) => x.nom.fr.localeCompare(y.nom.fr, 'fr')).map(x => ligne(nom(x),
-      rond('🚧 Grisée', brouillon.grisees.includes(x.id), () => { if (!brouillon.grisees.includes(x.id)) brouillon.grisees.push(x.id) }, 'Griser ' + x.nom.fr),
-      rond('✅ Normale', !brouillon.grisees.includes(x.id), () => { brouillon.grisees = brouillon.grisees.filter(y => y !== x.id) }, 'Dégriser ' + x.nom.fr))),
+      rond('🚧 Grisée', brouillon.grisees.includes(x.id), () => { if (!brouillon.grisees.includes(x.id)) brouillon.grisees.push(x.id); normaliserChoix(); }, 'Griser ' + x.nom.fr),
+      rond('✅ Normale', !brouillon.grisees.includes(x.id), () => { brouillon.grisees = brouillon.grisees.filter(y => y !== x.id); normaliserChoix(); }, 'Dégriser ' + x.nom.fr))),
     el('h3', { textContent: 'Affichage' }),
     ligne('Zoom : ' + brouillon.zoom + ' %', rond('−', false, () => zoom(-1), 'Plus petit'), rond('+', false, () => zoom(1), 'Plus grand')),
-    ligne('Dessins par ligne', ...[1, 2, 3].map(n => rond(String(n), brouillon.taille === n, () => { brouillon.taille = n }))),
     ligne('Vitesse de la voix', ...[[0.7, '🐢'], [1, 'normale'], [1.2, '🐇']].map(([v, t]) => rond(t, brouillon.vitesse === v, () => { brouillon.vitesse = v }))),
     el('h3', { textContent: 'Boutons visibles (bleu = visible)' }),
     ...BOUTONS.map(([k, n]) => { const vu = !brouillon.masques.includes(k); return ligne(n, rond(vu ? 'Visible' : 'Caché', vu, () => bascule(brouillon.masques, k))) }),
@@ -205,6 +276,19 @@ function peindre() {
     el('h3', { textContent: 'Écriture' }),
     ligne('Lecture de l’écriture', rond('Google', brouillon.ecriture.eng !== 'gemini', () => { brouillon.ecriture.eng = 'google' }), rond('Gemini', brouillon.ecriture.eng === 'gemini', () => { brouillon.ecriture.eng = 'gemini' })),
     ligne('Écrire au doigt', rond(brouillon.ecriture.finger ? 'Oui' : 'Non', brouillon.ecriture.finger, () => { brouillon.ecriture.finger = !brouillon.ecriture.finger })),
+    el('h3', { textContent: '👁 Contrôle et diffusion garantie' }),
+    btn(window.MAMA?.apercu?.() ? '↩ Quitter l’aperçu maman' : '👁 Voir comme maman', 'ghost', () => {
+      const on = window.MAMA?.apercuMaman?.(); message = on ? 'Aperçu de l’écran de votre mère. Les protections sont actives.' : 'Retour à l’écran admin.'; majBandeau(); peindre();
+    }),
+    btn('🔄 Forcer maintenant sur cet appareil', 'ghost', async () => {
+      await synchroniser(true); if (window.SUIVI) await window.SUIVI.envoyer();
+      message = '✅ Dernière publication relue et appliquée sur cet appareil.'; await actualiserAccuses(); peindre();
+    }),
+    btn('🧪 Tester la diffusion de bout en bout', 'primary', testerDiffusion),
+    el('h3', { textContent: '📡 Accusés de réception par appareil' }),
+    ...(lignesAccuses.length ? lignesAccuses : [el('p', { textContent: 'Aucun accusé pour le moment. Lancez le test de diffusion ou actualisez.' })]),
+    btn('🔄 Actualiser les accusés', 'ghost', actualiserAccuses),
+    ...(lignesHistorique.length ? [el('h3', { textContent: '🕘 Historique des publications (restauration en nouvelle version)' }), ...lignesHistorique] : []),
     el('h3', { textContent: 'Protection' }),
     ligne('Les autres appareils ne peuvent pas changer la disposition', rond(brouillon.verrou ? 'Oui' : 'Non', brouillon.verrou, () => { brouillon.verrou = !brouillon.verrou })),
     ligne('Cet appareil-ci garde ses propres réglages', rond(libre() ? 'Oui' : 'Non', libre(), () => { LS.set('sour-libre', !libre()); appliquer(LS.get('sour-officiel', null), true) })),
@@ -226,11 +310,11 @@ function init() {
     pied.append(' ', b);
   }
   document.body.append(bandeau);
-  synchroniser();
-  setInterval(() => { if (!document.hidden && !mdp) synchroniser() }, 30000);
-  document.addEventListener('visibilitychange', () => { if (!document.hidden && !mdp) synchroniser() });
+  synchroniser(); actualiserAccuses();
+  setInterval(() => { if (!document.hidden) { if (!mdp) synchroniser(); else actualiserAccuses(); } }, 30000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) { if (!mdp) synchroniser(); else actualiserAccuses(); } });
   addEventListener('load', () => appliquer(LS.get('sour-officiel', null)));
 }
 if (document.readyState !== 'loading') init(); else document.addEventListener('DOMContentLoaded', init);
-window.ADMIN = { synchroniser, appliquer };
+window.ADMIN = { synchroniser, appliquer, testerDiffusion, actualiserAccuses };
 })();

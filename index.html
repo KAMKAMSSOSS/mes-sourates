@@ -347,7 +347,7 @@ button:disabled{opacity:.45}
 <script src="coran-audio.js"></script>
 <script>
 {
-const VERSION='2.0.21';
+const VERSION='2.1.0';
 const SURAHS=window.CORAN||[];
 const BRAVO=['Bravo, c\'est parfait ! 🌟','Magnifique, tout est juste !','Machallah, très bien écrit !','Excellent, continuez comme ça !','Parfait, qu\'Allah vous facilite !'];
 const COURAGE=['Presque ! Regardez les mots en couleur et réessayez.','Très bon effort. Encore un petit essai ?','Vous avancez bien. On recommence ce verset ?','Pas de souci, on apprend en recommençant.'];
@@ -595,6 +595,7 @@ $('check').addEventListener('click',async()=>{
   }
 });
 function selfCheck(){
+  window.ASSISTANCE?.aiLocal?.(); // voyant honnête : aucune IA n'a répondu, la comparaison est locale
   // hors ligne : on montre le verset pour que la personne compare elle-même
   const m=mode;mode='copy';renderVerse(null);mode=m;
   say('info','Je n\'arrive pas à lire l\'écriture en ce moment (pas d\'internet ?). Comparez vous-même avec le verset affiché :');
@@ -690,7 +691,7 @@ if(LS.get('sour-ok','')!==LOCKH){
     if(typed.length===6||k==='OK'){if(await h(typed)===LOCKH){LS.set('sour-ok',LOCKH);$('lock').hidden=true}else{$('lerr').textContent='Ce n\'est pas le bon code, réessayez.';typed='';dots()}}});
 }
 $('ver').textContent=VERSION;
-window.APP={show,title:t=>{$('title').textContent=t},cfg:()=>cfg,home:renderSubjects};
+window.APP={show,title:t=>{$('title').textContent=t},cfg:()=>cfg,home:renderSubjects,contester:()=>{if(S)selfCheck()}};
 renderSubjects();
 window.__t={compare,norm};
 if('serviceWorker' in navigator&&location.protocol==='https:'){const had=!!navigator.serviceWorker.controller;navigator.serviceWorker.register('sw.js').then(r=>{r.update();document.addEventListener('visibilitychange',()=>{if(!document.hidden)r.update()})}).catch(()=>{});
@@ -700,6 +701,7 @@ fetch('index.html?v='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{
 }
 </script>
 <script src="socle.js"></script>
+<script src="mama-core.js"></script>
 <script src="coran-nav.js"></script>
 <script src="contenu-plus.js"></script>
 <script src="francais.js"></script>
@@ -726,6 +728,8 @@ fetch('index.html?v='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{
 <script src="suivi.js"></script>
 <script src="epaule.js"></script>
 <script src="gemini.js"></script>
+<script src="mama-ui.js"></script>
+<script src="mama-assistance.js"></script>
 <script src="admin.js"></script>
 </body>
 </html>
