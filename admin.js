@@ -57,6 +57,7 @@ function appliquer(o, force) {
     (o.verrou ? '#tuiles h3:has(+[data-zone="etoiles"] .hvide),#tuiles [data-zone="etoiles"]:has(.hvide){display:none}' : '');
   /* v2.0.17 : la disposition officielle ne s'applique QU'UNE FOIS par publication (verrouillée ou non).
      Avant, le verrou la réimposait à chaque ouverture et annulait les installations et suppressions faites sur l'appareil. */
+  if (Array.isArray(o.grisees)) S.setGrisees(o.grisees); // v2.0.21 : purement visuel, pris à chaque fois
   if (!force && LS.get('sour-officiel-v', 0) === o.version) return;
   if (o.applis) S.imposer(o.applis);
   if (o.taille) LS.set('sour-taille', o.taille);
@@ -87,6 +88,7 @@ let mdp = '', brouillon = null, message = '', statut = '';
 const bandeau = el('div', { id: 'admin-bandeau', hidden: true });
 bandeau.setAttribute('role', 'status');
 function majBandeau() {
+  S.adminActif = !!mdp;
   if (!mdp) { bandeau.hidden = true; return }
   bandeau.hidden = false;
   bandeau.replaceChildren(el('strong', { textContent: '🔐 MODE ADMIN ACTIF' }), el('span', { textContent: ' — ce que vous réglez est publié tout de suite sur TOUS les appareils. ' + statut }));
@@ -138,7 +140,8 @@ function depuis(o) {
   const base = {
     applis: S.disposition(), taille: LS.get('sour-taille', 2), verrou: true, zoom: window.ZOOM?.get() || 100,
     vitesse: LS.get('sour-voix', {}).r || 1, masques: [], epaule: { min: 15, sans: [] }, ecriture: { eng: cfg.eng, finger: !!cfg.finger },
-    sport: Object.assign({}, SPORT_DEF, LS.get('sour-sport-reglage', {}))
+    sport: Object.assign({}, SPORT_DEF, LS.get('sour-sport-reglage', {})),
+    grisees: S.grisees()
   };
   /* les applis : toujours celles de CET appareil (ce que l'admin voit et règle), pas l'ancienne publication */
   if (o && o.version) { const { version, date, ...reste } = o; const r = Object.assign(base, reste, { version, applis: S.disposition() }); r.sport = Object.assign({}, SPORT_DEF, reste.sport || {}); return r }
@@ -183,6 +186,11 @@ function peindre() {
     ...(desi.length ? [...desi.map(x => ligne(nom(x), sur1(x))), toutDesi()] : [el('p', { textContent: 'Aucune.' })]),
     el('h3', { textContent: 'Éliminées pour tous les appareils : ' + elim.length }),
     ...(elim.length ? elim.map(x => ligne('🗑 ' + x.nom, rond('↩ Remettre', false, () => { a.retirees = a.retirees.filter(y => y !== x.id) }, 'Remettre ' + x.nom))) : [el('p', { textContent: 'Aucune.' })]),
+    el('h3', { textContent: 'Applis grisées : ' + brouillon.grisees.filter(id => toutes.some(x => x.id === id)).length + ' (pas encore remplies)' }),
+    el('p', { textContent: 'Une appli grisée garde son dessin mais est pâle, avec « À remplir » : votre mère la voit vide et ne peut pas l’ouvrir. Vous, en mode admin, pouvez toujours l’ouvrir.' }),
+    ...toutes.slice().sort((x, y) => x.nom.fr.localeCompare(y.nom.fr, 'fr')).map(x => ligne(nom(x),
+      rond('🚧 Grisée', brouillon.grisees.includes(x.id), () => { if (!brouillon.grisees.includes(x.id)) brouillon.grisees.push(x.id) }, 'Griser ' + x.nom.fr),
+      rond('✅ Normale', !brouillon.grisees.includes(x.id), () => { brouillon.grisees = brouillon.grisees.filter(y => y !== x.id) }, 'Dégriser ' + x.nom.fr))),
     el('h3', { textContent: 'Affichage' }),
     ligne('Zoom : ' + brouillon.zoom + ' %', rond('−', false, () => zoom(-1), 'Plus petit'), rond('+', false, () => zoom(1), 'Plus grand')),
     ligne('Dessins par ligne', ...[1, 2, 3].map(n => rond(String(n), brouillon.taille === n, () => { brouillon.taille = n }))),
