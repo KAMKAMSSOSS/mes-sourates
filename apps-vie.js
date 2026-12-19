@@ -3,7 +3,7 @@
    Santé : aucun conseil de traitement, aucune interprétation sans les seuils du médecin saisis par Kamel. */
 (() => {
 if (!window.SOURATES) return;
-const el = (t, p, ...k) => { const e = Object.assign(document.createElement(t), p || {}); e.append(...k.filter(x => x != null && x !== false)); return e };
+const el = (t, p, ...k) => { const e = document.createElement(t); Object.entries(p || {}).forEach(([key, value]) => { if (key === 'role' || key.startsWith('data-') || key.startsWith('aria-')) e.setAttribute(key, String(value)); else e[key] = value; }); e.append(...k.filter(x => x != null && x !== false)); return e };
 const LS = { get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v) } catch (e) { return d } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)) } catch (e) {} } };
 const REG = a => window.SOURATES.register(a);
 const S = () => window.SOURATES;
@@ -316,29 +316,66 @@ REG({
   }
 });
 
-/* ---------- 41 · Mes verres d'eau ---------- */
+/* ---------- 41 · Mes verres d'eau — historique additif et objectif réglable (v2.1.0) ---------- */
 REG({
   id: 'verres-eau', numero: 41, nom: { fr: 'Mes verres d\u2019eau', ar: 'أَكْوَابُ الْمَاء' }, icone: '💧', categorie: 'sante',
-  consigne: 'Chaque verre bu fait avancer le compteur. L\u2019objectif du jour est fixé par le médecin.',
-  meta: 'Compteur de verres d\u2019eau du jour',
-  stockage: ['sour-verres', 'sour-reglages'],
+  consigne: 'Chaque verre bu fait avancer le compteur et le graphique. L\u2019objectif indicatif est réglable par Kamel et peut être adapté avec votre médecin.',
+  meta: 'Verres du jour, objectif, bouteille de 1,5 L et graphique sur 7 jours',
+  stockage: ['sour-verres', 'sour-eau-historique', 'sour-mama-reglages'],
   ouvrir(vue, services) {
+    const C = window.MamaCore;
     titre(vue, '💧 Mes verres d\u2019eau');
-    let st = LS.get('sour-verres', {});
-    if (st.date !== Aujourdhui()) { st = { date: Aujourdhui(), n: 0 }; LS.set('sour-verres', st) }
-    services.reglages().then(r => {
-      const obj = (r && r.objectifEau) || 8;
+    if (!C) { // repli de sécurité si le nouveau noyau n'a pas chargé
+      const today = Aujourdhui(); let st = LS.get('sour-verres', { date: today, n: 0 });
+      if (st.date !== today) st = { date: today, n: 0 };
       const zone = el('div'); vue.append(zone);
-      const peindre = () => {
-        zone.replaceChildren();
-        zone.append(el('p', { textContent: 'Aujourd\u2019hui : ' + st.n + ' verre' + (st.n > 1 ? 's' : '') + ' sur ' + obj, style: 'font-size:34px;font-weight:700;text-align:center' }));
-        const acts = el('div', { className: 'tools' });
-        acts.append(bigBtn('🥛 +1 verre bu', 'primary', () => { st.n++; LS.set('sour-verres', st); peindre(); say(st.n + ' verres sur ' + obj, 'fr') }));
-        acts.append(bigBtn('➖ Retirer un verre', 'ghost', () => { st.n = Math.max(0, st.n - 1); LS.set('sour-verres', st); peindre() }));
-        zone.append(acts);
-      };
-      peindre();
-    });
+      const peindre = () => { zone.replaceChildren(el('p', { textContent: st.n + ' verre(s) aujourd’hui' }),
+        bigBtn('🥛 +1 verre bu', 'primary', () => { st.n++; LS.set('sour-verres', st); peindre(); }),
+        bigBtn('➖ Retirer un verre', 'ghost', () => { st.n = Math.max(0, st.n - 1); LS.set('sour-verres', st); peindre(); })); };
+      return peindre();
+    }
+    const today = C.dateLocale(new Date());
+    let courant = LS.get('sour-verres', { date: today, n: 0 });
+    let historique = C.migrerEau(courant, LS.get('sour-eau-historique', {}));
+    courant = { date: today, n: Number(historique[today]) || 0 };
+    LS.set('sour-verres', courant); LS.set('sour-eau-historique', historique);
+    const zone = el('div'); vue.append(zone);
+    const cfg = () => C.normaliserEau(window.MAMA?.reglages?.().eau || LS.get('sour-eau-reglage', {}));
+    const peindre = () => {
+      const reg = cfg(), r = C.resumeEau(historique, courant, today, reg.objectif, reg.volume);
+      const barre = el('div', { role: 'progressbar', 'aria-valuemin': 0, 'aria-valuemax': r.objectif, 'aria-valuenow': r.n,
+        style: 'height:28px;border-radius:16px;background:var(--line);overflow:hidden;margin:14px 0' });
+      const remplissage = el('i', { style: `display:block;height:100%;width:${r.pourcentage}%;background:${r.pourcentage >= 100 ? 'var(--gold)' : 'var(--ok)'}` });
+      barre.append(remplissage);
+      const graph = el('div', { 'aria-label': 'Graphique des 7 derniers jours', style: 'display:grid;grid-template-columns:repeat(7,1fr);gap:8px;align-items:end;height:220px;padding:14px 8px;background:var(--paper);border:2px solid var(--line);border-radius:20px' });
+      r.jours.forEach(j => {
+        const h = Math.max(4, Math.min(150, Math.round(150 * j.n / Math.max(1, j.objectif))));
+        const col = el('div', { style: 'display:flex;flex-direction:column;justify-content:end;align-items:center;gap:5px;height:100%;font-size:15px;text-align:center' });
+        col.append(el('span', { textContent: String(j.n) }),
+          el('i', { title: j.date + ' : ' + j.n + ' / ' + j.objectif, style: `display:block;width:100%;max-width:42px;height:${h}px;border-radius:10px 10px 4px 4px;background:${j.atteint ? 'var(--gold)' : j.n ? 'var(--lapis)' : '#d8d8d8'}` }),
+          el('span', { textContent: new Date(j.date + 'T12:00').toLocaleDateString('fr-FR', { weekday: 'short' }).slice(0, 2) }));
+        graph.append(col);
+      });
+      const acts = el('div', { className: 'tools' });
+      const plus = bigBtn('🥛 +1 verre bu', 'primary', () => {
+        const x = C.ajouterEau(historique, courant, today, 1); historique = x.historique; courant = x.courant;
+        LS.set('sour-verres', courant); LS.set('sour-eau-historique', historique);
+        services.stats('eau', 'verres-eau', courant.n, today); peindre(); window.MAMA?.renderAll?.();
+        say(courant.n + ' verre' + (courant.n > 1 ? 's' : '') + ' sur ' + cfg().objectif, 'fr');
+      });
+      plus.setAttribute('data-guide', 'eau-plus');
+      acts.append(plus, bigBtn('➖ Retirer un verre', 'ghost', () => {
+        const x = C.ajouterEau(historique, courant, today, -1); historique = x.historique; courant = x.courant;
+        LS.set('sour-verres', courant); LS.set('sour-eau-historique', historique);
+        services.stats('eau', 'verres-eau', courant.n, today); peindre(); window.MAMA?.renderAll?.();
+      }));
+      zone.replaceChildren(
+        el('p', { textContent: 'Aujourd’hui : ' + r.n + ' verre' + (r.n > 1 ? 's' : '') + ' sur ' + r.objectif, style: 'font-size:34px;font-weight:700;text-align:center;margin:8px 0' }), barre,
+        el('p', { style: 'text-align:center;font-size:22px', textContent: r.ml + ' ml · ' + r.bouteilles.toFixed(2).replace('.', ',') + ' bouteille(s) de 1,5 L · 🔥 ' + r.serie + ' jour(s) de suite' }),
+        el('p', { className: 'msg on info', textContent: 'Objectif indicatif : ' + r.objectif + ' verres de ' + r.volume + ' cl. Kamel peut le modifier ; pour votre santé, demandez conseil à votre médecin. Les jours gris ne font perdre aucune récompense.' }),
+        acts, el('h3', { textContent: 'Les 7 derniers jours' }), graph);
+    };
+    peindre();
   }
 });
 

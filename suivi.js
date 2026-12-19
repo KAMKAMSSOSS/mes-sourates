@@ -55,7 +55,10 @@ function instantane() {
     francais: { activites: Object.values(LS.get('fr-prog', {})).reduce((n, t) => n + Object.keys(t || {}).length, 0) },
     anglais: lecons('en-prog', 'words'), arabe: lecons('ar-prog', 'items'),
     bouger: { jours: (LS.get('sport-prog', {}).days || []).length }, kine: { jours: (LS.get('kine-prog', {}).days || []).length },
-    tajwid: { chapitres: Object.keys(LS.get('taj-prog', {})).length }
+    tajwid: { chapitres: Object.keys(LS.get('taj-prog', {})).length },
+    // Accusé technique uniquement : versions appliquées, aucun contenu d'exercice ni secret.
+    admin: { officiel: Number(LS.get('sour-officiel-v', 0)) || 0, libre: LS.get('sour-libre', false) === true,
+      mama: !!LS.get('sour-mama-reglages', null) }
   };
 }
 

@@ -28,6 +28,7 @@ if (!state || state.v !== 1 || !Array.isArray(state.installees) || !Array.isArra
 if (!Array.isArray(state.retirees)) state.retirees = []; // v2.0.16 : applis éliminées de la Bibliothèque (leurs données ne sont jamais effacées)
 if (!Array.isArray(state.etoiles)) state.etoiles = []; // favoris étoilés ; 'favoris' = sur l'accueil, dans l'ordre affiché
 const save = () => LS.set('sour-apps', state);
+const verrouLocal = () => LS.get('sour-verrou', false) === true && !(window.SOURATES && window.SOURATES.adminActif);
 
 /* ---------- registre ---------- */
 const REG = new Map();
@@ -48,12 +49,16 @@ function etat(id) {
 }
 async function installer(id) {
   if (!REG.has(id)) return false;
+  if (verrouLocal()) return false; // verrou admin : on bloque l'action au lieu de l'annuler à la sync suivante
+  if (grisee(id) && !(window.SOURATES && window.SOURATES.adminActif)) return false; // coquille « À remplir » : visible, pas installable
   if (!state.installees.includes(id)) { state.installees.push(id); save(); }
   repeindre();
   return true;
 }
 async function desinstaller(id) {
   // ne supprime JAMAIS les données de l'appli : seulement l'état d'installation
+  if (verrouLocal()) return false;
+  if (window.MAMA?.protege?.(id)) return false; // les 3 cartes principales sont protégées hors admin
   state.installees = state.installees.filter(x => x !== id);
   state.favoris = state.favoris.filter(x => x !== id);
   state.etoiles = state.etoiles.filter(x => x !== id);
@@ -62,6 +67,8 @@ async function desinstaller(id) {
 }
 function favori(id, on) {
   on = on !== false;
+  if (verrouLocal()) return etat(id);
+  if (!on && window.MAMA?.protege?.(id)) return etat(id);
   if (on && !state.installees.includes(id)) state.installees.push(id);
   if (on) { if (!state.favoris.includes(id)) state.favoris.push(id) }
   else { state.favoris = state.favoris.filter(x => x !== id); state.etoiles = state.etoiles.filter(x => x !== id) }
@@ -69,6 +76,7 @@ function favori(id, on) {
   return etat(id);
 }
 function etoile(id, on) {
+  if (verrouLocal()) return etat(id);
   if (on) { favori(id, true); if (!state.etoiles.includes(id)) state.etoiles.push(id) }
   else state.etoiles = state.etoiles.filter(x => x !== id);
   save(); repeindre();
@@ -192,7 +200,7 @@ function barreConsigne(vue, a) {
 const GRISEES_DEF = ['prieres', 'histoires-prophetes', 'appareils', 'rendez-vous', 'whatsapp-raccourcis', 'defis-famille', 'plats-sante', 'glycemie-bt', 'meteo', 'coran-sens'];
 const grisees = () => { const g = LS.get('sour-grisees', null); return Array.isArray(g) ? g : [...GRISEES_DEF] };
 const grisee = id => grisees().includes(id);
-function setGrisees(l) { LS.set('sour-grisees', Array.isArray(l) ? l.filter(x => typeof x === 'string') : []); repeindre() }
+function setGrisees(l) { const next = Array.isArray(l) ? l.filter(x => typeof x === 'string') : []; if (JSON.stringify(grisees()) === JSON.stringify(next)) return; LS.set('sour-grisees', next); repeindre() }
 function avisGrise(a) {
   const ok = el('button', { type: 'button', className: 'big primary', textContent: 'OK' });
   const v = el('div', { className: 'voile' }, el('div', { className: 'feuille' }, el('p', { textContent: '🚧 « ' + a.nom.fr + ' » n\u2019est pas encore prête. Kamel doit encore la remplir.' }), ok));
@@ -235,6 +243,7 @@ function tuile(id) {
 }
 function peindreAccueil() {
   const c = byId('tuiles'); if (!c || glisse) return;
+  if (window.MAMA?.peindreAccueil) { window.MAMA.peindreAccueil(c); return; } // v2.1 : Top 3 + jauges, les autres applis restent dans la Bibliothèque
   const tous = surAccueil();
   const fav = state.etoiles.filter(id => tous.includes(id)), autres = tous.filter(id => !fav.includes(id));
   const zone = (nom, ids, vide) => {
@@ -335,6 +344,7 @@ function deplacer(id, pas) {
   save(); repeindre();
 }
 function basculerEtoile(id) {
+  if (verrouLocal()) return dire('Kamel a verrouillé les favoris dans le mode admin.');
   const avant = JSON.stringify(state), on = !etat(id).etoile;
   etoile(id, on);
   dire(on ? '★ ' + nomDe(id) + ' est dans les favoris' : nomDe(id) + ' n’est plus dans les favoris', avant);
@@ -344,11 +354,16 @@ function fiche(id) {
   byId('bfiche')?.remove();
   const e = etat(id);
   const acts = el('div', { className: 'tools' });
+  const bloque = verrouLocal(), protege = bloque || window.MAMA?.protege?.(id);
   if (e.installe) {
-    acts.append(bouton('ouvrir', '▶ Ouvrir', 'big primary'), bouton('etoile', e.etoile ? '★ Retirer des favoris' : '☆ Mettre en favori', 'big ghost'),
-      bouton('accueil', e.favori ? '➖ Retirer de l’accueil' : '➕ Mettre sur l’accueil', 'big ghost'));
-    if (e.favori) acts.append(bouton('avancer', '◀ Avancer', 'big ghost'), bouton('reculer', 'Reculer ▶', 'big ghost'));
-    acts.append(bouton('nom', '🔊 Écouter le nom', 'big ghost'), bouton('desinstaller', '🗑 Désinstaller', 'big ghost'));
+    acts.append(bouton('ouvrir', '▶ Ouvrir', 'big primary'));
+    if (!bloque) acts.append(bouton('etoile', e.etoile ? '★ Retirer des favoris' : '☆ Mettre en favori', 'big ghost'));
+    if (!protege) acts.append(bouton('accueil', e.favori ? '➖ Retirer de l’accueil' : '➕ Mettre sur l’accueil', 'big ghost'));
+    if (e.favori && !protege) acts.append(bouton('avancer', '◀ Avancer', 'big ghost'), bouton('reculer', 'Reculer ▶', 'big ghost'));
+    acts.append(bouton('nom', '🔊 Écouter le nom', 'big ghost'));
+    if (!protege) acts.append(bouton('desinstaller', '🗑 Désinstaller', 'big ghost'));
+  } else if (bloque || (grisee(id) && !(window.SOURATES && window.SOURATES.adminActif))) {
+    const b = bouton(bloque ? 'verrou' : 'grisee', bloque ? '🔒 Réglage admin' : '🚧 À remplir', 'big ghost'); b.disabled = true; acts.append(b, bouton('nom', '🔊 Écouter le nom', 'big ghost'));
   } else acts.append(bouton('installer', '⬇ Installer', 'big primary'), bouton('nom', '🔊 Écouter le nom', 'big ghost'));
   acts.append(bouton('fermer', '✕ Fermer', 'big ghost'));
   const voile = el('div', { id: 'bfiche', className: 'voile' });
@@ -369,11 +384,13 @@ async function clic2(ev) {
   if (act0 === 'annulsel') { selMode = false; selSet.clear(); peindreBiblio(); return }
   if (act0 === 'toutsel') { document.querySelectorAll('#biblio-liste .btile').forEach(t => selSet.add(t.getAttribute('data-app'))); peindreBiblio(); return }
   if (act0 === 'restaurer') {
+    if (verrouLocal()) return dire('Kamel a verrouillé la Bibliothèque dans le mode admin.');
     if (!state.retirees.length) return;
     if (!window.confirm('Remettre les ' + state.retirees.length + ' applis éliminées dans la Bibliothèque ?')) return;
     state.retirees = []; save(); peindreBiblio(); dire('Applis remises dans la Bibliothèque'); return;
   }
   if (act0 === 'eliminer') {
+    if (verrouLocal()) return dire('Kamel a verrouillé la Bibliothèque dans le mode admin.');
     const ids = [...selSet].filter(id => REG.has(id)); if (!ids.length) return;
     const noms = ids.slice(0, 6).map(nomDe).join(', ') + (ids.length > 6 ? '…' : '');
     if (!window.confirm('Éliminer définitivement ' + ids.length + ' appli(s) de la Bibliothèque ?\n' + noms + '\n\nElles disparaissent de l’accueil et de la Bibliothèque. Votre travail déjà fait est gardé.')) return;
@@ -394,7 +411,7 @@ async function clic2(ev) {
   if (!b) return;
   const act = b.getAttribute('data-action');
   if (act === 'taille') { LS.set('sour-taille', colonnes() % 3 + 1); peindreAccueil(); return }
-  if (act === 'verrou') { LS.set('sour-verrou', !LS.get('sour-verrou', false)); peindreAccueil(); dire(LS.get('sour-verrou') ? '🔒 Les applis ne bougent plus' : '✋ Maintenez une appli pour la déplacer'); return }
+  if (act === 'verrou') { if (verrouLocal()) return dire('Kamel a verrouillé ce réglage dans le mode admin.'); LS.set('sour-verrou', !LS.get('sour-verrou', false)); peindreAccueil(); dire(LS.get('sour-verrou') ? '🔒 Les applis ne bougent plus' : '✋ Maintenez une appli pour la déplacer'); return }
   const porteur = b.closest('[data-app],[data-tuile]');
   const id = porteur && (porteur.getAttribute('data-app') || porteur.getAttribute('data-tuile')); if (!id) return;
   const dansFiche = !!b.closest('#bfiche');
@@ -404,12 +421,12 @@ async function clic2(ev) {
   else if (act === 'fermer') fermer();
   else if (act === 'ouvrir') { fermer(); ouvrir(id) }
   else if (act === 'nom') window.VOIX?.say(nomDe(id), 'fr');
-  else if (act === 'installer') { await installer(id); favori(id, true); dire(nomDe(id) + ' est sur l’accueil', avant); if (dansFiche) fiche(id) }
+  else if (act === 'installer') { const ok = await installer(id); if (!ok) { dire(verrouLocal() ? 'Kamel a verrouillé les installations. Il peut les autoriser dans le mode admin.' : nomDe(id) + ' n’est pas encore prête : Kamel doit la remplir.'); return; } favori(id, true); dire(nomDe(id) + ' est installée', avant); if (dansFiche) fiche(id) }
   else if (act === 'etoile') { basculerEtoile(id); if (dansFiche) fiche(id) }
   else if (act === 'accueil') { const on = !etat(id).favori; favori(id, on); dire(nomDe(id) + (on ? ' est sur l’accueil' : ' retirée de l’accueil'), avant); fermer() }
   else if (act === 'avancer') deplacer(id, -1);
   else if (act === 'reculer') deplacer(id, 1);
-  else if (act === 'desinstaller') { await desinstaller(id); fermer(); dire(nomDe(id) + ' désinstallée (rien n’est effacé)', avant) }
+  else if (act === 'desinstaller') { const ok = await desinstaller(id); fermer(); dire(ok ? nomDe(id) + ' désinstallée (rien n’est effacé)' : verrouLocal() ? 'Kamel a verrouillé les désinstallations.' : 'Cette carte principale est protégée. Kamel peut la changer dans le mode admin.', ok ? avant : null) }
 }
 
 /* ---------- bibliothèque : une seule page, 3 applis par ligne ---------- */
@@ -417,7 +434,8 @@ let biblioY = 0, filtre = 'tout', selMode = false;
 const selSet = new Set();
 function peindreBiblio() {
   const liste = byId('biblio-liste'); if (!liste) return;
-  const tous = apps().filter(a => !a.transversal).sort((x, y) => (CATS.indexOf(x.categorie) - CATS.indexOf(y.categorie)) || x.nom.fr.localeCompare(y.nom.fr, 'fr'));
+  const top3 = new Set(window.MAMA?.reglages?.().top3 || []);
+  const tous = apps().filter(a => !a.transversal && !top3.has(a.id)).sort((x, y) => (CATS.indexOf(x.categorie) - CATS.indexOf(y.categorie)) || x.nom.fr.localeCompare(y.nom.fr, 'fr'));
   const puces = el('div', { className: 'bpuces' });
   [['tout', 'Tout'], ['etoiles', '⭐ Favoris'], ...CATS.map(c => [c, CAT_NOM[c]])].forEach(([k, nom]) => {
     const p = el('button', { type: 'button', textContent: nom, className: filtre === k ? 'on' : '' });
@@ -445,8 +463,10 @@ function peindreBiblio() {
       const haut = bouton('gerer', '', 'btile-haut', a.nom.fr + ' : en savoir plus');
       haut.append(el('span', { className: 'bico', textContent: a.icone || '📦' }), el('span', { className: 'bnom', textContent: a.nom.fr }));
       if (grisee(a.id)) haut.append(el('span', { className: 'gbadge', textContent: '🚧 À remplir' }));
-      t.append(haut, bouton('etoile', e.etoile ? '★' : '☆', 'coin ht-etoile' + (e.etoile ? ' on' : ''), 'Favori : ' + a.nom.fr),
-        e.installe ? bouton('ouvrir', '▶ Ouvrir', 'btile-act') : bouton('installer', '⬇ Installer', 'btile-act plein'));
+      const action = e.installe ? bouton('ouvrir', '▶ Ouvrir', 'btile-act') : verrouLocal() ? bouton('verrou', '🔒 Admin', 'btile-act')
+        : grisee(a.id) && !(window.SOURATES && window.SOURATES.adminActif) ? bouton('grisee', '🚧 À remplir', 'btile-act') : bouton('installer', '⬇ Installer', 'btile-act plein');
+      if (['grisee', 'verrou'].includes(action.getAttribute('data-action'))) action.disabled = true;
+      t.append(haut, ...(!verrouLocal() ? [bouton('etoile', e.etoile ? '★' : '☆', 'coin ht-etoile' + (e.etoile ? ' on' : ''), 'Favori : ' + a.nom.fr)] : []), action);
       grille.append(t);
     });
     blocs.push(el('h3', { className: 'bcat', textContent: CAT_NOM[cat] }), grille);
@@ -621,8 +641,10 @@ function init() {
 /* disposition officielle publiée par le mode admin */
 function imposer(s) {
   const ret = Array.isArray(s.retirees) ? [...s.retirees] : [...(state.retirees || [])];
-  state = { v: 1, installees: s.installees.filter(x => !ret.includes(x)), favoris: s.favoris.filter(x => !ret.includes(x)), etoiles: (s.etoiles || []).filter(x => !ret.includes(x)), retirees: ret };
-  save(); repeindre();
+  const prochain = { v: 1, installees: s.installees.filter(x => !ret.includes(x)), favoris: s.favoris.filter(x => !ret.includes(x)), etoiles: (s.etoiles || []).filter(x => !ret.includes(x)), retirees: ret };
+  const meme = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  if (state.v === 1 && meme(state.installees, prochain.installees) && meme(state.favoris, prochain.favoris) && meme(state.etoiles || [], prochain.etoiles) && meme(state.retirees || [], prochain.retirees)) return;
+  state = prochain; save(); repeindre();
 }
 const disposition = () => JSON.parse(JSON.stringify(state));
 const retirees = () => state.retirees.map(id => ({ id, nom: (REG.get(id) && REG.get(id).nom && REG.get(id).nom.fr) || id }));

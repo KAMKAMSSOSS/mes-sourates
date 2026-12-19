@@ -100,9 +100,9 @@ const ease=u=>0.5-0.5*Math.cos(Math.PI*u);
 const AMPK=['l_sa','r_sa','l_ea','r_ea','l_hip','r_hip','l_fa','r_fa','tl','ht','tx','by','sh','wr','l_lift','r_lift','l_ext','r_ext'];
 const CL={l_sa:[-12,120],r_sa:[-12,120],l_ea:[-5,165],r_ea:[-5,165],l_hip:[-35,35],r_hip:[-35,35],l_fa:[-45,45],r_fa:[-45,45],tl:[-12,12],ht:[-22,22],tx:[-45,45],by:[-30,30],sh:[-10,26],wr:[-45,45],l_lift:[0,1.3],r_lift:[0,1.3],l_ext:[0,1.15],r_ext:[0,1.15]};
 const easeDyn=(u,c)=>{const c3=c+1;return 1+c3*Math.pow(u-1,3)+c*Math.pow(u-1,2)};
-function poseAt(m,t,slow){const C=cfg(),n=m.kf.length,d=m.d*slow*1000,tot=n*d,x=t%tot,i=Math.floor(x/d),u=(x-i*d)/d;
+function poseAt(m,t,slow,frames){const C=cfg(),KF=frames||m.kf,n=KF.length,d=m.d*slow*1000,tot=n*d,x=t%tot,i=Math.floor(x/d),u=(x-i*d)/d;
  const f=C.style==='dyn'&&!m.calm?easeDyn(u,.9*C.rebond+.001):ease(u);
- const P=lerpPose(m.kf[i],m.kf[(i+1)%n],f),g=m.calm?1:C.ampl;
+ const P=lerpPose(KF[i],KF[(i+1)%n],f),g=m.calm?1:C.ampl;
  if(g!==1||C.style==='dyn'){for(const k of AMPK){const v=NEUTRAL[k]+(P[k]-NEUTRAL[k])*g;let hi=CL[k][1];if(m.wide&&(k==='l_sa'||k==='r_sa'))hi=170;P[k]=Math.max(CL[k][0],Math.min(hi,v))}}
  /* vie : rebond à chaque temps, tête et corps qui balancent */
  if(!m.calm&&C.rebond>0){P.by+=Math.sin(u*Math.PI)*5*C.rebond;P.ht+=Math.sin(t/260)*1.6*C.rebond;P.tx+=Math.sin(t/420)*2.2*C.rebond}
@@ -217,7 +217,8 @@ function make(c){
   const m=MV[steps[si]];if(!m){si++;runStep();return}
   prog.resume={date:today(),c:circ.id,short,i:si};save();
   mountChar($(id('box')));setScene(m.scene,m.item);showHalo(m.zone,true);cz.halo.classList.add('cz-halo-pulse');
-  const C0=cfg();slow=m.calm?(RED()?1.5:1)*(c.slow||1):slowF();reps=C0.reps||prog.opts.reps;if(gentle)reps=Math.min(4,reps);if(m.hold)reps=1;if(m.calm)reps=Math.min(reps,3);holdSw=0;
+  const C0=cfg();slow=m.calm?Math.max(slowF(),(RED()?1.5:1)*(c.slow||1)):slowF(); // un mouvement calme n'est jamais accéléré au-delà de v2.0.21
+  reps=C0.reps||prog.opts.reps;if(gentle)reps=Math.min(4,reps);if(m.hold)reps=1;if(m.calm)reps=Math.min(reps,3);holdSw=0;
   $(id('cap')).textContent=m.fr;showAide(m);$(id('cnt')).textContent='';$(id('item')).textContent=(m.mat||'');
   stopped=false;mode=C0.demo&&!m.calm?'demo':'with';t0=performance.now();lastCycle=-1;if(mode==='with')$(id('cnt')).textContent=m.hold?'':'1 / '+reps;A.title(c.title+' '+(si+1)+' / '+steps.length);A.show(id('mv'));
   talk('nom',m.ar+(C0.demo?'. اُنْظُرِي إِلَيَّ':''),.85);tick()}
@@ -228,7 +229,10 @@ function make(c){
   else if(mode==='with'){
    if(m.hold){const left=Math.ceil((HOLD*1000-el)/1000);$(id('cnt')).textContent=left>0?left:'';if(el>=HOLD*1000){mode='';next();return}}
    else{if(cyc!==lastCycle){lastCycle=cyc;if(cyc>=reps){mode='';talk('fin','أَحْسَنْتِ');next();return}$(id('cnt')).textContent=(cyc+1)+' / '+reps;{const cn=$(id('cnt'));cn.classList.remove('pop');void cn.offsetWidth;cn.classList.add('pop')}if(cyc>0)talk('guide',NUM[Math.min(cyc,NUM.length-1)],.9)}}}
-  const P=poseAt(m,m.hold?0:el,slow);if(m.hold){let hk=m.kf[0];if(m.kf.length>2){const half=mode==='with'?el>=HOLD*500:el>=cycle/2;if(half)hk=m.kf[2];if(mode==='with'&&half&&!holdSw){holdSw=1;talk('guide','وَالْآنَ الرِّجْلُ الْأُخْرَى',.8)}}Object.assign(P,hk)}
+  let HK=null,half=false;
+  if(m.hold){HK=m.kf[0];if(m.kf.length>2){half=mode==='with'?el>=HOLD*500:el>=cycle/2;if(half)HK=m.kf[2];if(mode==='with'&&half&&!holdSw){holdSw=1;talk('guide','وَالْآنَ الرِّجْلُ الْأُخْرَى',.8)}}}
+  // v2.1 : transition animée vers la pose tenue ; amplitude/style/vitesse admin ne sont plus écrasés par une pose figée.
+  const P=poseAt(m,m.hold?Math.min(el,m.d*slow*1000):el,slow,m.hold&&HK?[m.kf[0],HK]:null);
   P.wk=(mode==='with'&&Math.floor(el/1500)%9===8)?1:0;applyPose(P);
   raf=requestAnimationFrame(tick)}
  function next(){stopAnim();showHalo('',false);si++;prog.resume={date:today(),c:circ.id,short,i:si};save();
