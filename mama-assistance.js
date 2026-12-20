@@ -310,6 +310,8 @@ body.mama-ecrire #mama-flottants,body.mama-sport #mama-flottants{display:none!im
       const visibles = plus ? ids.slice(0, r.outils.max) : ids.slice(0, Math.min(3, r.outils.max));
       feuille('🧰 Boîte à outils', el('p', { textContent: 'Seulement les outils choisis par Kamel apparaissent ici.' }),
         ...visibles.map(id => button(NOMS[id] || id, id === 'yeux' || id === 'lecture' ? 'primary' : 'ghost', () => { byId('mama-sheet')?.remove(); ACTIONS[id]?.(); })),
+        button('🎧 Lecture continue de la page', 'primary', () => { byId('mama-sheet')?.remove(); window.LECTEUR?.demarrer?.(); }),
+        button('♻️ Boutons flottants (réafficher)', 'ghost', () => { byId('mama-sheet')?.remove(); window.FLOTTANTS?.ouvrirGestion?.(); }),
         ids.length > 3 ? button(plus ? '− Moins d’outils' : '+ Plus d’outils', 'ghost', () => { plus = !plus; paint(); }) : null);
     };
     paint();

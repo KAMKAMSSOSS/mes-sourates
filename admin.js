@@ -268,6 +268,8 @@ function peindre() {
     ligne('Vitesse de la voix', ...[[0.7, '🐢'], [1, 'normale'], [1.2, '🐇']].map(([v, t]) => rond(t, brouillon.vitesse === v, () => { brouillon.vitesse = v }))),
     el('h3', { textContent: 'Boutons visibles (bleu = visible)' }),
     ...BOUTONS.map(([k, n]) => { const vu = !brouillon.masques.includes(k); return ligne(n, rond(vu ? 'Visible' : 'Caché', vu, () => bascule(brouillon.masques, k))) }),
+    el('h3', { textContent: '♻️ Boutons flottants (jetés sur cet appareil)' }),
+    btn('♻️ Gérer / réafficher les boutons flottants', 'ghost', () => window.FLOTTANTS?.ouvrirGestion?.()),
     el('h3', { textContent: 'Sur l’épaule' }),
     ligne('Durée de la séance', ...[10, 15, 20, 30].map(n => rond(String(n), brouillon.epaule.min === n, () => { brouillon.epaule.min = n }))),
     ...ETAPES.map(([k, n]) => { const oui = !brouillon.epaule.sans.includes(k); return ligne(n, rond(oui ? 'Oui' : 'Non', oui, () => bascule(brouillon.epaule.sans, k))) }),
