@@ -8,10 +8,10 @@
   const relative = new Intl.RelativeTimeFormat('fr-FR', {numeric: 'always'});
   const dayMonth = new Intl.DateTimeFormat('fr-FR', {day: '2-digit', month: '2-digit'});
   const day = 86400000;
-  const refresh = byId('rafraichir');
-  const read = byId('lire');
-  const mask = byId('masquer');
   const status = byId('message');
+  const ORIGINE = 'Boursorama Banque';
+  // Hello Bank en premier, Boursorama ensuite.
+  const banks = [{id: 'Hello Bank', titre: 'Hello Bank'}, {id: ORIGINE, titre: 'BoursoBank'}];
 
   function load(key) {
     try { return JSON.parse(localStorage.getItem(key)); }
@@ -27,7 +27,8 @@
 
   const hasBalance = data => Number.isFinite(data?.total);
   let balance = load(cacheKey);
-  let masked = load(maskKey) === true;
+  const savedMask = load(maskKey);
+  const masked = Object.fromEntries(banks.map(b => [b.id, savedMask === true || savedMask?.[b.id] === true]));
   let offline = false;
   let busy = false;
   let retryAt = 0;
@@ -53,12 +54,47 @@
     return local.find(voice => /^fr[-_]FR$/i.test(voice.lang)) || local[0];
   }
 
+  const accountsOf = id => (Array.isArray(balance?.comptes) ? balance.comptes : [])
+    .filter(account => (account.banque || ORIGINE) === id);
+
+  // Total d'une banque, calculé en centimes ; null si aucun compte connu.
+  function totalOf(id) {
+    const accounts = accountsOf(id);
+    if (!accounts.length || !accounts.every(a => Number.isFinite(a.montant))) return null;
+    return accounts.reduce((sum, a) => sum + Math.round(a.montant * 100), 0) / 100;
+  }
+
+  function element(tag, props) {
+    return Object.assign(document.createElement(tag), props);
+  }
+
+  for (const bank of banks) {
+    const box = element('section', {className: 'argent-banque'});
+    bank.total = element('p', {className: 'argent-total'});
+    bank.empty = element('p', {textContent: 'Pas encore de solde. Appuie sur Rafraîchir.'});
+    bank.list = element('ul', {className: 'argent-comptes'});
+    bank.refresh = element('button', {type: 'button', className: 'big primary', textContent: 'Rafraîchir'});
+    bank.read = element('button', {type: 'button', className: 'big ghost', textContent: '🔊 Lire le solde'});
+    bank.mask = element('button', {type: 'button', className: 'big ghost'});
+    bank.refresh.setAttribute('aria-live', 'polite');
+    const actions = element('div', {className: 'argent-actions'});
+    actions.append(bank.refresh, bank.read, bank.mask);
+    box.setAttribute('aria-label', bank.titre);
+    box.append(element('h2', {textContent: bank.titre}), bank.total, bank.empty, bank.list, actions);
+    byId('banques').append(box);
+
+    bank.refresh.addEventListener('click', refreshAll);
+    bank.mask.addEventListener('click', () => {
+      masked[bank.id] = !masked[bank.id];
+      if (masked[bank.id]) window.VOIX?.stop();
+      store(maskKey, masked);
+      status.textContent = '';
+      render();
+    });
+    bank.read.addEventListener('click', () => speak(bank));
+  }
+
   function render() {
-    const known = hasBalance(balance);
-    const total = byId('total');
-    total.hidden = !known;
-    total.textContent = known ? (masked ? '••••' : euros.format(balance.total)) : '';
-    total.dataset.signe = !known || masked ? '' : balance.total < 0 ? 'negatif' : 'positif';
     byId('maj').textContent = lastUpdate(balance?.maj);
     byId('hors-ligne').hidden = !offline;
     byId('ancien').hidden = balance?.etat !== 'ancien';
@@ -72,37 +108,44 @@
     consent.hidden = !consent.textContent;
 
     const empty = byId('vide');
-    empty.hidden = known;
+    empty.hidden = hasBalance(balance);
     empty.textContent = balance?.etat === 'erreur'
       ? 'Solde indisponible pour le moment.'
       : 'Aucun solde disponible pour le moment.';
 
-    const accounts = byId('comptes');
-    accounts.replaceChildren();
-    if (known && Array.isArray(balance.comptes)) {
-      for (const account of balance.comptes) {
-        const row = document.createElement('li');
-        const label = document.createElement('span');
-        const amount = document.createElement('strong');
-        label.textContent = (account.nom || 'Compte') + (account.fin ? ' · •••• ' + account.fin : '');
-        amount.textContent = masked ? '••••' : Number.isFinite(account.montant) ? euros.format(account.montant) : '—';
-        row.append(label, amount);
-        accounts.append(row);
+    for (const bank of banks) {
+      const total = hasBalance(balance) ? totalOf(bank.id) : null;
+      const hide = masked[bank.id];
+      bank.total.hidden = total === null;
+      bank.total.textContent = total === null ? '' : hide ? '••••' : euros.format(total);
+      bank.total.dataset.signe = total === null || hide ? '' : total < 0 ? 'negatif' : 'positif';
+      bank.empty.hidden = total !== null;
+      bank.list.replaceChildren();
+      if (total !== null) {
+        for (const account of accountsOf(bank.id)) {
+          const name = (account.nom || 'Compte').replace(bank.id + ' - ', '');
+          bank.list.append(element('li', {}));
+          bank.list.lastChild.append(
+            element('span', {textContent: name + (account.fin ? ' · •••• ' + account.fin : '')}),
+            element('strong', {textContent: hide ? '••••' : euros.format(account.montant)}));
+        }
       }
+      bank.mask.textContent = hide ? '👁 Afficher les montants' : '👁 Masquer les montants';
+      bank.mask.disabled = total === null;
+      bank.read.disabled = total === null || hide;
     }
-
-    mask.textContent = masked ? '👁 Afficher les montants' : '👁 Masquer les montants';
-    mask.disabled = !known;
-    read.disabled = !known || masked;
   }
 
+  // Une seule lecture pour les deux banques : la limite d'appels est commune.
   function updateRefresh() {
     clearTimeout(timer);
     const remaining = Math.max(0, retryAt - Date.now());
-    refresh.disabled = busy || remaining > 0;
-    refresh.textContent = busy ? 'Actualisation…'
-      : remaining ? 'Réessaie dans ' + Math.ceil(remaining / 60000) + ' min'
-        : 'Rafraîchir';
+    for (const {refresh} of banks) {
+      refresh.disabled = busy || remaining > 0;
+      refresh.textContent = busy ? 'Actualisation…'
+        : remaining ? 'Réessaie dans ' + Math.ceil(remaining / 60000) + ' min'
+          : 'Rafraîchir';
+    }
     if (remaining) timer = setTimeout(updateRefresh, Math.min(remaining, 1000));
   }
 
@@ -200,15 +243,9 @@
   document.getElementById('home').addEventListener('click', () => {
     if (view.classList.contains('on')) window.VOIX?.stop();
   }, {capture: true});
-  mask.addEventListener('click', () => {
-    masked = !masked;
-    if (masked) window.VOIX?.stop();
-    store(maskKey, masked);
-    status.textContent = '';
-    render();
-  });
-  read.addEventListener('click', () => {
-    if (masked || !hasBalance(balance)) return;
+  function speak(bank) {
+    const total = totalOf(bank.id);
+    if (masked[bank.id] || total === null) return;
     const voice = localFrenchVoice();
     if (!voice || !window.speechSynthesis) {
       status.textContent = 'Installe une voix française sur cet appareil pour écouter le solde.';
@@ -216,15 +253,15 @@
     }
     window.VOIX?.stop();
     status.textContent = '';
-    const utterance = new SpeechSynthesisUtterance('Le solde total est de ' + euros.format(balance.total));
+    const utterance = new SpeechSynthesisUtterance('Le solde ' + bank.titre + ' est de ' + euros.format(total));
     utterance.voice = voice;
     utterance.lang = voice.lang;
     utterance.rate = 0.82 * window.VOIX.cfg().r;
     speechSynthesis.speak(utterance);
-  });
+  }
 
-  refresh.addEventListener('click', async () => {
-    if (refresh.disabled) return;
+  async function refreshAll() {
+    if (busy || retryAt > Date.now()) return;
     busy = true;
     status.textContent = '';
     updateRefresh();
@@ -245,7 +282,7 @@
       busy = false;
       updateRefresh();
     }
-  });
+  }
 
   async function checkAccess() {
     try {
