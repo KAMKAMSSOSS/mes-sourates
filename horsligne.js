@@ -9,6 +9,10 @@ const mo = o => o >= 1e9 ? (o / 1e9).toFixed(1).replace('.', ',') + ' Go' : Math
 
 document.head.append(el('style', { textContent: `
 #hl-bandeau{background:#fbefd7;color:#6b4708;text-align:center;font-weight:700;padding:10px 16px}
+.hl-aide{display:flex;flex-direction:column;align-items:center;gap:8px;width:100%;background:none;border:0;padding:0;font:inherit;color:inherit;cursor:pointer}
+.hl-ts{display:flex;align-items:center;gap:18px;font-size:80px;line-height:1}
+.hl-ts svg{width:96px;height:96px}
+.hl-ts b{color:#c62828;font-size:72px}
 .hl-etat{border:3px solid var(--line);border-radius:22px;padding:14px 16px;background:var(--paper);margin-bottom:14px}
 .hl-etat.ok{border-color:var(--ok)}
 .hl-etat p{margin:6px 0}
@@ -16,6 +20,10 @@ document.head.append(el('style', { textContent: `
 .hl-barre{height:22px;border-radius:12px;background:var(--line);overflow:hidden;margin-top:12px}
 .hl-barre i{display:block;height:100%;width:0;background:var(--ok)}
 ` }));
+
+const LOGO_TAILSCALE = '<svg viewBox="0 0 100 100" role="img" aria-label="Tailscale"><rect width="100" height="100" rx="22" fill="#242424"/>'
+  + [0, 1, 2].flatMap(y => [0, 1, 2].map(x => `<circle cx="${26 + 24 * x}" cy="${26 + 24 * y}" r="9.5" fill="#fff" opacity="${y === 1 || (y === 2 && x === 1) ? 1 : .3}"/>`)).join('')
+  + '</svg>';
 
 /* ---------- ce qui est à garder ---------- */
 function versets(numeros) {
@@ -88,7 +96,19 @@ async function sonder() {
 function bandeau() {
   const b = byId('hl-bandeau'); if (!b) return;
   b.hidden = joignable && !train;
-  b.textContent = !joignable ? '🚆 Pas de connexion : l’appli marche avec ce qui est gardé.' : '🚆 Mode train activé';
+  if (joignable) { b.textContent = '🚆 Mode train activé'; return }
+  // Le plus souvent, c'est Tailscale qui est coupé : gros logo à gauche du train.
+  const images = el('span', { className: 'hl-ts' });
+  images.innerHTML = LOGO_TAILSCALE + '<b aria-hidden="true">✕</b><span aria-hidden="true">🚆</span>';
+  const voir = el('button', { type: 'button', className: 'hl-aide' }, images,
+    el('span', { textContent: 'Pas de connexion. Ouvre Tailscale et allume le bouton. 🔊' }));
+  voir.addEventListener('click', () => {
+    if (!window.speechSynthesis) return;
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance('Pas de connexion. Ouvre Tailscale, et allume le bouton.');
+    u.lang = 'fr-FR'; u.rate = 0.8; speechSynthesis.speak(u);
+  });
+  b.replaceChildren(voir);
 }
 async function basculerTrain() {
   train = !train;

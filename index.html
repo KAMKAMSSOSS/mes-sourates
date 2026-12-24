@@ -110,15 +110,17 @@ button:disabled{opacity:.45}
 .lock .keys button{height:84px;font:inherit;font-size:34px;font-weight:700;border-radius:20px;border:2px solid var(--line);background:var(--paper);color:var(--ink)}
 .lock .err{color:var(--bad);min-height:30px}
 #argent-ecran { overflow-wrap: anywhere; }
-#argent-total { font-size: 2.8em; font-weight: 700; line-height: 1.15; margin: .35em 0; }
-#argent-total[data-signe="positif"] { color: var(--ok); }
-#argent-total[data-signe="negatif"] { color: var(--bad); }
 #argent-consentement { background: #ffe2ac; color: #5d3000; border-radius: 14px; padding: .6em .8em; }
-#argent-comptes { padding: 0; list-style: none; }
-#argent-comptes li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .25em .8em; padding: .55em 0; border-bottom: 1px solid var(--line); }
-#argent-actions { display: flex; flex-wrap: wrap; gap: .55em; }
-#argent-actions button { max-width: 100%; padding: .45em .7em; }
-#argent-actions button:disabled { opacity: .7; cursor: default; }
+.argent-banque { border: 2px solid var(--line); border-radius: 20px; padding: .8em; margin: 1em 0; }
+.argent-banque h2 { margin: 0; }
+.argent-total { font-size: 2.8em; font-weight: 700; line-height: 1.15; margin: .35em 0; }
+.argent-total[data-signe="positif"] { color: var(--ok); }
+.argent-total[data-signe="negatif"] { color: var(--bad); }
+.argent-comptes { padding: 0; list-style: none; }
+.argent-comptes li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .25em .8em; padding: .55em 0; border-bottom: 1px solid var(--line); }
+.argent-actions { display: flex; flex-wrap: wrap; gap: .55em; }
+.argent-actions button { max-width: 100%; padding: .45em .7em; }
+.argent-actions button:disabled { opacity: .7; cursor: default; }
 /* ---- v2.0.0 : tailles minimales garanties dans les vues d'applis (texte >= 24 px, boutons >= 72 px) ---- */
 .big{min-height:72px;font-size:24px}
 @media(max-width:600px){.big{font-size:24px;min-height:72px}}
@@ -331,14 +333,8 @@ button:disabled{opacity:.45}
     <p id="argent-consentement" role="status" hidden></p>
     <p id="argent-ancien" hidden>Dernier solde connu</p>
     <p id="argent-vide" hidden></p>
-    <p id="argent-total" aria-label="Solde total" hidden></p>
     <p id="argent-maj"></p>
-    <ul id="argent-comptes" aria-label="Soldes des comptes"></ul>
-    <div id="argent-actions">
-      <button class="big primary" type="button" id="argent-rafraichir" aria-live="polite">Rafraîchir</button>
-      <button class="big ghost" type="button" id="argent-lire">🔊 Lire le solde</button>
-      <button class="big ghost" type="button" id="argent-masquer">👁 Masquer les montants</button>
-    </div>
+    <div id="argent-banques"></div>
     <p id="argent-message" role="status"></p>
   </section>
 </main>
@@ -347,7 +343,7 @@ button:disabled{opacity:.45}
 <script src="coran-audio.js"></script>
 <script>
 {
-const VERSION='2.2.0';
+const VERSION='2.2.1';
 const SURAHS=window.CORAN||[];
 const BRAVO=['Bravo, c\'est parfait ! 🌟','Magnifique, tout est juste !','Machallah, très bien écrit !','Excellent, continuez comme ça !','Parfait, qu\'Allah vous facilite !'];
 const COURAGE=['Presque ! Regardez les mots en couleur et réessayez.','Très bon effort. Encore un petit essai ?','Vous avancez bien. On recommence ce verset ?','Pas de souci, on apprend en recommençant.'];
