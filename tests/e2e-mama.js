@@ -11,7 +11,7 @@ const check = (nom, cond, extra) => { results.push((cond ? 'PASS ' : 'FAIL ') + 
 const localDate = (d = new Date()) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 const TODAY = localDate(), YESTERDAY = localDate(new Date(Date.now() - 86400000));
 const IDS = ['coran', 'francais', 'anglais', 'arabe', 'bouger', 'kine', 'audios', 'argent', 'verres-eau', 'tajwid'];
-const LOCKH = '0bb1351821dd498a7a396a1c36ca1d4d2fbcb0732400627bd18d66734bae5e7c';
+const LOCKH = '4f814e28168dac5ee161434047a8284039a1ff8521865fcd48e4b49d0632c78a';
 
 (async () => {
   fs.mkdirSync(OUT, { recursive: true });
